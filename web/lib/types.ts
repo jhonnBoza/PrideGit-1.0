@@ -12,6 +12,18 @@ export type Member = {
   last_seen_at: string;
 };
 
+export type Team = { id: string; name: string; kind: string; join_code: string };
+
+// Conteos de cada equipo, desde la función my_teams().
+export type TeamOverview = Team & {
+  role: Member["role"];
+  members: number;
+  projects: number;
+  open_tasks: number;
+  my_tasks: number;
+  new_alerts: number;
+};
+
 export type Project = {
   id: string;
   name: string;
@@ -69,6 +81,20 @@ export type Note = {
   created_at: string;
 };
 
+// Una fila de my_day(): tarea propia de cualquiera de mis equipos.
+export type DayTask = {
+  id: string;
+  title: string;
+  status: TaskStatus;
+  due_date: string | null;
+  bucket: "late" | "today" | "week" | "later" | "none";
+  team_id: string;
+  team_name: string;
+  team_kind: string;
+  project_id: string | null;
+  project_name: string | null;
+};
+
 export const TASK_COLUMNS =
   "id, title, description, status, due_date, created_at, project_id, author_id, assignee_id";
 export const PROJECT_COLUMNS =
@@ -81,4 +107,4 @@ export const STATUS_LABEL: Record<TaskStatus, string> = {
   dropped: "Descartado",
 };
 
-export const CATEGORIES = ["Trabajo", "Estudios", "Personal", "Cliente", "Experimento"];
+export const CATEGORIES = ["Trabajo", "Estudios", "Personal", "Amigos", "Cliente", "Experimento"];

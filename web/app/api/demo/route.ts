@@ -18,7 +18,7 @@ export async function POST(request: Request) {
       team_id: profile.team_id,
       created_by: profile.id,
       name: "Tienda online (ejemplo)",
-      description: "Tienda web ficticia para probar Contexto: catálogo, carrito y pagos.",
+      description: "Tienda web ficticia para probar PrideGit: catálogo, carrito y pagos.",
       category: "Ejemplo",
       languages: ["TypeScript", "SQL"],
     })

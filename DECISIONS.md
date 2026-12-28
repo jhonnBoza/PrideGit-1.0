@@ -131,7 +131,7 @@ Contra "Arreglar el login", 384 dimensiones (muestra mínima, no es la evaluaci�
 | Exportar reportes a PDF | ninguna | 0.775 | 0.625 |
 
 - **Elección:** `gemini-embedding-2`. `gemini-embedding-001` dio 0.901 al primer duplicado, pero solo 0.665 al segundo, que no comparte palabras: justo el caso que interesa.
-- **Umbral provisional: 0.70.** Se calibra con la evaluación.
+- **Umbral provisional: 0.70.** Se calibró después: ver D30.
 - Reemplaza D5, D11 y D17; ya no hace falta la Edge Function.
 - **Riesgo:** depende del límite gratuito de Gemini.
 
@@ -152,3 +152,11 @@ Contra "Arreglar el login", 384 dimensiones (muestra mínima, no es la evaluaci�
 - **Opciones:** guardarlo en la base para sincronizar solo, o en `sessionStorage`.
 - **Elección:** `sessionStorage`. El permiso `repo` también permite escribir y no conviene guardarlo.
 - **Riesgo:** hay que reconectar al cerrar la pestaña y la actualización es manual. Mejora futura: una GitHub App con permiso de solo lectura.
+
+### D30. Umbral de similitud: 0.60 (antes 0.70)
+- **Datos:** 48 pares etiquetados, mitad para elegir y mitad para comprobar (`docs/eval-results.md`).
+- **Motivo:** con 0.70 se detectaban 20 de 26 repetidos o parciales; con 0.60, 24 de 26, sin falsas alarmas en ninguno de los dos. Lo que se perdía eran sobre todo frases de chat (6 de 9 pasaban el umbral).
+- **Por qué no 0.65:** detecta lo mismo, pero el par repetido o parcial menos parecido dio 0.666: no deja margen.
+- **Costo:** la IA lee más pares (38 de 48 en vez de 31); el máximo sigue siendo 4 por tarea.
+- **Riesgo:** los pares son pocos, inventados y etiquetados por la IA; falta que Jhon los revise.
+- **Hallazgo:** la evaluación salía bien y la app seguía sin avisar. Un punto final bajaba el parecido de una frase corta de 0.70 a 0.48. Ahora se quita al guardar y al buscar (`textToEmbed`). Los vectores guardados antes no se recalcularon.

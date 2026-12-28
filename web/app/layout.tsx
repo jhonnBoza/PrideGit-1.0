@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Contexto",
+  title: "PrideGit",
   description: "Detecta trabajo duplicado y guarda la memoria de tu equipo.",
 };
 

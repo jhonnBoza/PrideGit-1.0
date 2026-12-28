@@ -1,4 +1,4 @@
-# Contexto móvil
+# PrideGit móvil
 
 Cliente ligero en Flutter: ingresar, ver y registrar trabajos, resolver alertas y preguntarle al equipo. No tiene lógica propia; usa la API de la web.
 

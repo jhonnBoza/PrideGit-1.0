@@ -1,8 +1,10 @@
 "use client";
 
+import { SparkleIcon } from "@primer/octicons-react";
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
+import { KindIcon } from "./icons";
 import { ErrorText, Loading, timeAgo } from "./ui";
 
 type Source = {
@@ -28,10 +30,11 @@ const KIND = {
 function SourceLink({ source }: { source: Source }) {
   const text = `${KIND[source.kind].label}: ${source.title}`;
   const detail = [source.author, timeAgo(source.happened_at)].filter(Boolean).join(" · ");
-  const className = "block rounded-md border border-foreground/15 px-3 py-2 text-sm hover:bg-foreground/5";
+  const className = "flex items-start gap-2 rounded-md border border-line px-3 py-2 text-sm hover:bg-foreground/5";
   const body = (
     <>
-      {text} <span className="opacity-60">({detail})</span>
+      <span className="mt-0.5"><KindIcon kind={source.kind} /></span>
+      <span>{text} <span className="text-muted">({detail})</span></span>
     </>
   );
   if (source.project_id) {
@@ -41,7 +44,8 @@ function SourceLink({ source }: { source: Source }) {
 }
 
 // Pregunta al equipo o a un proyecto. Cada respuesta muestra de dónde salió.
-export function Chat({ projectId, examples }: { projectId?: string; examples: string[] }) {
+// "initial" es una pregunta que llega desde el buscador de la barra superior.
+export function Chat({ projectId, examples, initial = "" }: { projectId?: string; examples: string[]; initial?: string }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [pending, setPending] = useState("");
   const [error, setError] = useState("");
@@ -62,6 +66,15 @@ export function Chat({ projectId, examples }: { projectId?: string; examples: st
       setPending("");
     }
   }
+
+  const askInitial = useEffectEvent((question: string) => void ask(question));
+  const asked = useRef("");
+  useEffect(() => {
+    if (asked.current === initial) return;
+    asked.current = initial;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- la pregunta viene de la URL
+    if (initial.length >= 3) askInitial(initial);
+  }, [initial]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -88,8 +101,9 @@ export function Chat({ projectId, examples }: { projectId?: string; examples: st
       <ol aria-live="polite" className="flex flex-col gap-5">
         {turns.map((turn, i) => (
           <li key={i} className="flex flex-col gap-2">
-            <p className="max-w-[85%] self-end rounded-xl bg-accent px-4 py-2 text-white">{turn.question}</p>
-            <div className="max-w-[92%] rounded-xl bg-foreground/5 px-4 py-3">
+            <p className="max-w-[85%] self-end rounded-md bg-solid px-4 py-2 text-white">{turn.question}</p>
+            <div className="rounded-md border border-line bg-inset px-4 py-3">
+              <p className="mb-2 flex items-center gap-2 text-xs text-muted"><SparkleIcon className="text-accent" /> Respuesta de la IA</p>
               <p className="whitespace-pre-wrap">{turn.answer}</p>
               {turn.sources.length > 0 && (
                 <div className="mt-3">
@@ -106,7 +120,7 @@ export function Chat({ projectId, examples }: { projectId?: string; examples: st
 
       {pending && (
         <>
-          <p className="max-w-[85%] self-end rounded-xl bg-accent px-4 py-2 text-white">{pending}</p>
+          <p className="max-w-[85%] self-end rounded-md bg-solid px-4 py-2 text-white">{pending}</p>
           <Loading text="Buscando en la memoria del equipo…" />
         </>
       )}

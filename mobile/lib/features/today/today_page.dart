@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
 
-import '../../core/api.dart';
-import '../../core/async_list.dart';
+import 'package:contexto_mobile/core/api.dart';
+import 'package:contexto_mobile/core/async_list.dart';
+import 'package:contexto_mobile/core/teams.dart';
+import 'package:contexto_mobile/core/ui.dart';
+import 'package:contexto_mobile/features/today/my_day_page.dart';
+import 'package:flutter/cupertino.dart';
 
-const _statuses = {'todo': 'Por hacer', 'active': 'En curso', 'done': 'Hecho'};
+const _statuses = {'todo': 'Por hacer', 'active': 'En curso', 'done': 'Hecho', 'dropped': 'Descartado'};
 
 class TodayPage extends StatefulWidget {
-  const TodayPage({super.key});
+  const TodayPage({super.key, required this.onOpenTeam});
+
+  final ValueChanged<String> onOpenTeam;
 
   @override
   State<TodayPage> createState() => _TodayPageState();
@@ -15,6 +21,7 @@ class TodayPage extends StatefulWidget {
 class _TodayPageState extends State<TodayPage> {
   final _title = TextEditingController();
   final _list = GlobalKey<AsyncListState>();
+  String _filter = 'open';
   bool _saving = false;
 
   @override
@@ -37,7 +44,7 @@ class _TodayPageState extends State<TodayPage> {
       message = result['checked'] != true
           ? 'Guardado, pero no se pudo revisar.'
           : alerts == 0
-              ? 'Guardado. Sin duplicados.'
+              ? 'Guardado. No encontré trabajo parecido.'
               : 'Ojo: hay trabajo parecido. Mira Alertas.';
       _title.clear();
       await _list.currentState?.reload();
@@ -46,47 +53,109 @@ class _TodayPageState extends State<TodayPage> {
     }
     if (!mounted) return;
     setState(() => _saving = false);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    showMessage(context, message);
   }
+
+  Future<void> _openMyDay() async {
+    final teamId = await Navigator.of(context).push(
+      MaterialPageRoute<String>(builder: (_) => const MyDayPage()),
+    );
+    if (teamId != null) widget.onOpenTeam(teamId);
+    await _list.currentState?.reload(); // pudo cerrar tareas de este equipo
+  }
+
+  Future<void> _changeStatus(JsonMap item) async {
+    final status = await showSheet<String>(
+      context,
+      (context) => [
+        Group(
+          title: item['title'] as String,
+          children: [
+            for (final option in _statuses.entries)
+              RowTile(
+                leading: taskIcon(option.key),
+                title: option.value,
+                trailing: option.key == item['status']
+                    ? const Icon(CupertinoIcons.checkmark_alt, color: AppColors.accent)
+                    : null,
+                onTap: () => Navigator.pop(context, option.key),
+              ),
+          ],
+        ),
+      ],
+    );
+    if (status == null || status == item['status']) return;
+    try {
+      await Api.request('/api/work-items/${item['id']}', method: 'PATCH', body: {'status': status});
+      await _list.currentState?.reload();
+    } on ApiException catch (e) {
+      if (mounted) showMessage(context, e.message);
+    }
+  }
+
+  bool _matches(JsonMap item) => switch (_filter) {
+        'mine' => (item['assignee_id'] ?? item['author_id']) == myId && item['status'] != 'dropped',
+        'done' => item['status'] == 'done',
+        _ => item['status'] == 'todo' || item['status'] == 'active',
+      };
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: TextField(
-            controller: _title,
-            maxLength: 140,
-            onSubmitted: (_) => _add(),
-            decoration: InputDecoration(
-              labelText: '¿En qué trabajas hoy?',
-              border: const OutlineInputBorder(),
-              suffixIcon: _saving
-                  ? const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : IconButton(onPressed: _add, icon: const Icon(Icons.send)),
-            ),
-          ),
+    return AsyncList(
+      key: _list,
+      header: [
+        const LargeTitle('Inicio'),
+        SendField(
+          controller: _title,
+          hint: '¿En qué trabajas hoy?',
+          tooltip: 'Agregar tarea',
+          maxLength: 140,
+          busy: _saving,
+          onSend: _add,
         ),
-        Expanded(
-          child: AsyncList(
-            key: _list,
-            emptyText: 'Todavía no hay nada. Registra lo primero.',
-            load: () async => ((await Api.request('/api/work-items'))['items'] as List)
-                .cast<Map<String, dynamic>>(),
-            itemBuilder: (item, _) => Card(
-              child: ListTile(
-                leading: CircleAvatar(child: Text(authorOf(item)[0].toUpperCase())),
-                title: Text(item['title'] as String),
-                subtitle: Text('${authorOf(item)} · ${_statuses[item['status']] ?? 'Descartado'}'),
-              ),
+        const SizedBox(height: 16),
+        Group(
+          children: [
+            RowTile(
+              leading: const IconTile(CupertinoIcons.calendar, AppColors.solid),
+              title: 'Mi día',
+              subtitle: 'Lo que te toca en todos tus grupos',
+              trailing: chevron,
+              onTap: _openMyDay,
             ),
-          ),
+          ],
+        ),
+        Pills(
+          options: const {'open': 'Pendientes', 'mine': 'Mías', 'done': 'Hechas'},
+          selected: _filter,
+          onChanged: (filter) => setState(() => _filter = filter),
         ),
       ],
+      load: () async =>
+          ((await Api.request('/api/work-items'))['items'] as List).cast<JsonMap>(),
+      builder: (all, _) {
+        final items = all.where(_matches).toList();
+        if (items.isEmpty) {
+          return const EmptyState(
+            icon: CupertinoIcons.checkmark_circle,
+            title: 'Nada por aquí',
+            text: 'Escribe arriba en qué trabajas y la IA revisa si alguien ya lo hace.',
+          );
+        }
+        return Group(
+          children: [
+            for (final item in items)
+              RowTile(
+                leading: taskIcon(item['status'] as String?),
+                title: item['title'] as String,
+                subtitle:
+                    '${(item['assignee'] as JsonMap?)?['display_name'] ?? authorOf(item)} · ${_statuses[item['status']]}',
+                trailing: Text(shortAgo(item['created_at'] as String), style: mutedStyle),
+                onTap: () => _changeStatus(item),
+              ),
+          ],
+        );
+      },
     );
   }
 }

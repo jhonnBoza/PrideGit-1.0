@@ -62,7 +62,7 @@ describe("migración inicial", () => {
   });
 
   it("crea el perfil al registrarse y asigna roles", async () => {
-    const { rows } = await as(ANA, "select display_name, role from profiles order by display_name");
+    const { rows } = await as(ANA, "select display_name, role from team_members join profiles on id = profile_id order by display_name");
     expect(rows).toEqual([
       { display_name: "Ana", role: "lead" },
       { display_name: "Luis", role: "dev" },
@@ -99,8 +99,63 @@ describe("migración inicial", () => {
     ).rejects.toThrow(/permission denied/);
   });
 
-  it("no permite unirse a un segundo equipo", async () => {
-    await expect(as(ANA, "select create_team('Otro')")).rejects.toThrow(/already_in_team/);
+  it("no permite cambiar a un equipo ajeno ni unirse dos veces", async () => {
+    await expect(as(EVA, `select switch_team('${teamA}')`)).rejects.toThrow(/not_a_member/);
+    const { rows } = await as(ANA, "select join_code from teams");
+    await expect(as(LUIS, `select join_team('${rows[0].join_code}')`)).rejects.toThrow(/already_in_team/);
+    await expect(as(LUIS, "update team_members set role = 'lead'")).rejects.toThrow(/permission denied/);
+  });
+
+  it("con varios equipos solo se ve el contenido del activo", async () => {
+    await as(LUIS, "select create_team('Tesis', 'Estudios')");
+    expect((await as(LUIS, "select name from teams order by name")).rows).toEqual([
+      { name: "Equipo A" },
+      { name: "Tesis" },
+    ]);
+    expect((await as(LUIS, "select title from work_items")).rows).toHaveLength(0);
+    // Ana lo sigue viendo como compañero, pero no ve su otro equipo.
+    expect((await as(ANA, `select id from profiles where id = '${LUIS}'`)).rows).toHaveLength(1);
+    expect((await as(ANA, "select name from teams")).rows).toEqual([{ name: "Equipo A" }]);
+    await as(LUIS, `select switch_team('${teamA}')`);
+    expect((await as(LUIS, "select title from work_items")).rows).toHaveLength(1);
+  });
+
+  it("my_teams resume todos mis equipos y ninguno ajeno", async () => {
+    const call = "select name, role, members, open_tasks, my_tasks from my_teams()";
+    expect((await as(LUIS, call)).rows).toEqual([
+      { name: "Equipo A", role: "dev", members: 2, open_tasks: 1, my_tasks: 0 },
+      { name: "Tesis", role: "lead", members: 1, open_tasks: 0, my_tasks: 0 },
+    ]);
+    expect((await as(EVA, call)).rows).toEqual([
+      { name: "Equipo B", role: "lead", members: 1, open_tasks: 0, my_tasks: 0 },
+    ]);
+  });
+
+  it("my_day junta mis tareas de todos los equipos y solo yo cambio las mías", async () => {
+    // El equipo activo de Luis es A; su tarea está en Tesis.
+    const tesis = (await as(LUIS, "select id from teams where name = 'Tesis'")).rows[0].id;
+    const { rows } = await db.query<{ id: string }>(
+      `insert into work_items (team_id, author_id, title, due_date) values
+         ($1, $2, 'Vencida', '2026-01-09'), ($1, $2, 'De hoy', '2026-01-10'),
+         ($1, $2, 'En una semana', '2026-01-17'), ($1, $2, 'Lejana', '2026-01-18'), ($1, $2, 'Sin fecha', null)
+       returning id`,
+      [tesis, LUIS],
+    );
+    const call = "select title, bucket, team_name from my_day('2026-01-10')";
+    expect((await as(LUIS, call)).rows).toEqual([
+      { title: "Vencida", bucket: "late", team_name: "Tesis" },
+      { title: "De hoy", bucket: "today", team_name: "Tesis" },
+      { title: "En una semana", bucket: "week", team_name: "Tesis" },
+      { title: "Lejana", bucket: "later", team_name: "Tesis" },
+      { title: "Sin fecha", bucket: "none", team_name: "Tesis" },
+    ]);
+    expect((await as(EVA, call)).rows).toHaveLength(0);
+
+    const finish = `select set_my_task_status('${rows[0].id}', 'done')`;
+    await expect(as(ANA, finish)).rejects.toThrow(/not_found/);
+    await as(LUIS, finish);
+    expect((await as(LUIS, call)).rows).toHaveLength(4);
+    await db.query("delete from work_items where team_id = $1", [tesis]);
   });
 
   it("search_memory solo devuelve lo del equipo", async () => {
@@ -157,8 +212,23 @@ describe("migración inicial", () => {
     });
   });
 
+  it("el chat es solo del equipo y nadie escribe en nombre de otro", async () => {
+    await as(ANA, "insert into messages (body) values ('Hola')");
+    expect((await as(LUIS, "select body, author_id from messages")).rows).toEqual([
+      { body: "Hola", author_id: ANA },
+    ]);
+    expect((await as(EVA, "select body from messages")).rows).toHaveLength(0);
+    await expect(
+      as(LUIS, `insert into messages (body, author_id) values ('falso', '${ANA}')`),
+    ).rejects.toThrow(/permission denied/);
+    expect((await as(LUIS, "delete from messages returning id")).rows).toHaveLength(0);
+  });
+
   it("al salir del equipo se pierde el acceso", async () => {
     await as(LUIS, "select leave_team()");
     expect((await as(LUIS, "select title from work_items")).rows).toHaveLength(0);
+    // Pasa a su otro equipo y ya no puede volver sin el código.
+    expect((await as(LUIS, "select name from teams")).rows).toEqual([{ name: "Tesis" }]);
+    await expect(as(LUIS, `select switch_team('${teamA}')`)).rejects.toThrow(/not_a_member/);
   });
 });

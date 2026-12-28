@@ -1,22 +1,35 @@
 @import "tailwindcss";
 
+/* "accent" es para texto y bordes; "solid", para fondos con texto blanco. */
 :root {
   --background: #ffffff;
-  --foreground: #171717;
-  --accent: #4f46e5;
+  --inset: #f6f8fa;
+  --foreground: #1f2328;
+  --muted: #59636e;
+  --line: #d1d9e0;
+  --accent: #046c75;
+  --solid: #046c75;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-inset: var(--inset);
   --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
   --color-accent: var(--accent);
+  --color-solid: var(--solid);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    --accent: #6d66f5;
+    --background: #0d1117;
+    --inset: #010409;
+    --foreground: #f0f6fc;
+    --muted: #9198a1;
+    --line: #30363d;
+    --accent: #39c5cf;
+    --solid: #0a7d87;
   }
 }
 
@@ -27,23 +40,51 @@ html {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: system-ui, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 @layer components {
   .field {
-    @apply mt-1 w-full rounded-md border border-foreground/20 bg-transparent px-3 py-2;
+    @apply mt-1 w-full rounded-md border border-line bg-background px-3 py-1.5 placeholder:text-muted;
   }
   .button {
-    @apply rounded-md bg-accent px-4 py-2 font-medium text-white hover:brightness-110 disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-md bg-solid px-4 py-1.5 text-sm font-medium text-white hover:brightness-110 disabled:opacity-50;
   }
   .button-soft {
-    @apply rounded-md border border-foreground/20 px-3 py-2 text-sm font-medium hover:bg-foreground/5 disabled:opacity-50;
+    @apply inline-flex items-center gap-2 rounded-md border border-line bg-inset px-3 py-1.5 text-sm font-medium hover:bg-foreground/10 disabled:opacity-50;
+  }
+  .icon-button {
+    @apply flex size-8 shrink-0 items-center justify-center rounded-md border border-line text-muted hover:bg-foreground/10 hover:text-foreground;
   }
   .card {
-    @apply rounded-lg border border-foreground/15 p-4 shadow-sm;
+    @apply rounded-md border border-line p-4;
   }
-  select.field {
-    @apply bg-background;
+  /* Lista con cabecera, como las de GitHub. */
+  .box {
+    @apply overflow-hidden rounded-md border border-line;
+  }
+  .box-head {
+    @apply flex items-center gap-2 border-b border-line bg-inset px-4 py-3 text-sm font-semibold;
+  }
+  .row {
+    @apply flex items-start gap-3 border-b border-line px-4 py-3 text-sm last:border-b-0 hover:bg-foreground/[0.03];
+  }
+  .counter {
+    @apply rounded-full bg-foreground/15 px-2 text-xs leading-5 font-medium;
+  }
+  .nav-link {
+    @apply relative flex items-center gap-2 rounded-md px-2 py-1.5 text-sm whitespace-nowrap hover:bg-foreground/10;
+  }
+  .nav-link[aria-current="page"] {
+    @apply bg-foreground/10 font-semibold;
+  }
+  aside .nav-link[aria-current="page"]::before {
+    content: "";
+    @apply absolute top-1 bottom-1 -left-2 w-1 rounded-full bg-accent;
   }
 }

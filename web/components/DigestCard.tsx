@@ -1,5 +1,6 @@
 "use client";
 
+import { HistoryIcon, SparkleIcon } from "@primer/octicons-react";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { must } from "@/lib/query";
@@ -12,7 +13,7 @@ type Reply = { since: string; count: number; digest: Digest | null };
 
 // "Qué me perdí": se genera a pedido, para no gastar IA en cada visita.
 export function DigestCard() {
-  const { me, reload } = useSession();
+  const { me, team, reload } = useSession();
   const [days, setDays] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -36,7 +37,7 @@ export function DigestCard() {
   const markRead = () =>
     run(async () => {
       await must(
-        getSupabase().from("profiles").update({ last_seen_at: new Date().toISOString() }).eq("id", me.id),
+        getSupabase().from("team_members").update({ last_seen_at: new Date().toISOString() }).eq("team_id", team.id).eq("profile_id", me.id),
       );
       setReply(null);
       await reload();
@@ -44,8 +45,8 @@ export function DigestCard() {
 
   return (
     <section className="card">
-      <h2 className="font-semibold">Qué me perdí</h2>
-      <p className="mt-1 text-sm opacity-70">Un resumen de lo que hizo y decidió tu equipo mientras no estabas.</p>
+      <h2 className="flex items-center gap-2 text-sm font-semibold"><HistoryIcon className="text-muted" /> Qué me perdí</h2>
+      <p className="mt-1 text-sm text-muted">Un resumen de lo que hizo y decidió tu equipo mientras no estabas.</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <select value={days} onChange={(e) => setDays(e.target.value)} aria-label="Periodo" className="field mt-0 w-auto max-w-full text-sm">
           <option value="">Desde que me puse al día ({timeAgo(me.last_seen_at)})</option>
@@ -53,7 +54,7 @@ export function DigestCard() {
           <option value="7">Últimos 7 días</option>
           <option value="30">Últimos 30 días</option>
         </select>
-        <button onClick={generate} disabled={busy} className="button">{busy ? "Un momento…" : "Ponme al día"}</button>
+        <button onClick={generate} disabled={busy} className="button"><SparkleIcon /> {busy ? "Un momento…" : "Ponme al día"}</button>
       </div>
       <ErrorText>{error}</ErrorText>
 

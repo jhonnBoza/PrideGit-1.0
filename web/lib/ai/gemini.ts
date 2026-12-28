@@ -34,12 +34,16 @@ export function generate<S extends z.ZodType>(
   });
 }
 
+// Un punto final puede cambiar mucho el vector de una frase corta: en un caso
+// real el parecido bajó de 0.70 a 0.48. Se quita siempre, al guardar y al buscar.
+export const textToEmbed = (text: string) => text.slice(0, 4000).replace(/[\s.]+$/, "");
+
 export function embedMany(texts: string[]): Promise<number[][]> {
   return withRetry(async () => {
     const { embeddings } = await client().models.embedContent({
       model: EMBED_MODEL,
       // Un "content" por texto: así devuelve un vector para cada uno.
-      contents: texts.map((text) => ({ parts: [{ text: text.slice(0, 4000) }] })),
+      contents: texts.map((text) => ({ parts: [{ text: textToEmbed(text) }] })),
       config: { outputDimensionality: DIMENSIONS },
     });
     const vectors = (embeddings ?? []).map((e) => e.values ?? []);

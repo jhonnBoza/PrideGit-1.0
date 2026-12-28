@@ -69,7 +69,7 @@ export function Settings({ project, onSaved }: { project: Project; onSaved: () =
       {(project.created_by === me.id || me.role === "lead") && (
         <section className="rounded-lg border border-red-500/40 p-4">
           <h2 className="font-semibold">Borrar proyecto</h2>
-          <p className="my-2 text-sm opacity-75">Se borra de Contexto para todo el equipo. Tu repositorio en GitHub no se toca.</p>
+          <p className="my-2 text-sm opacity-75">Se borra de PrideGit para todo el equipo. Tu repositorio en GitHub no se toca.</p>
           <button onClick={remove} disabled={busy} className="button-soft text-red-600 dark:text-red-400">Borrar proyecto</button>
         </section>
       )}

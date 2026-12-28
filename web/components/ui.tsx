@@ -1,6 +1,7 @@
 "use client";
 
 // Piezas visuales compartidas.
+import { XIcon } from "@primer/octicons-react";
 import { useEffect, useRef, type ReactNode } from "react";
 
 export function Avatar({ name, url, size = 32 }: { name: string; url?: string | null; size?: number }) {
@@ -21,17 +22,17 @@ export function Avatar({ name, url, size = 32 }: { name: string; url?: string | 
 }
 
 const tones = {
-  gray: "bg-foreground/10",
-  accent: "bg-accent/15 text-accent",
-  green: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
-  amber: "bg-amber-500/20 text-amber-800 dark:text-amber-300",
-  red: "bg-red-500/15 text-red-700 dark:text-red-400",
+  gray: "border-line text-muted",
+  accent: "border-accent/40 bg-accent/10 text-accent",
+  green: "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  amber: "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300",
+  red: "border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-400",
 };
 export type Tone = keyof typeof tones;
 
 export function Badge({ tone = "gray", children }: { tone?: Tone; children: ReactNode }) {
   return (
-    <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${tones[tone]}`}>
+    <span className={`inline-block rounded-full border px-2 py-px text-xs font-medium whitespace-nowrap ${tones[tone]}`}>
       {children}
     </span>
   );
@@ -39,10 +40,10 @@ export function Badge({ tone = "gray", children }: { tone?: Tone; children: Reac
 
 export function PageTitle({ title, hint, children }: { title: string; hint?: string; children?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+    <div className="mb-6 flex flex-wrap items-start border-b border-line pb-4 justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-bold">{title}</h1>
-        {hint && <p className="mt-1 max-w-2xl text-sm opacity-70">{hint}</p>}
+        <h1 className="text-2xl font-semibold">{title}</h1>
+        {hint && <p className="mt-1 max-w-2xl text-sm text-muted">{hint}</p>}
       </div>
       <div className="flex gap-2">{children}</div>
     </div>
@@ -51,9 +52,9 @@ export function PageTitle({ title, hint, children }: { title: string; hint?: str
 
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="rounded-lg border border-dashed border-foreground/25 p-8 text-center">
+    <div className="rounded-md border border-line p-10 text-center">
       <p className="font-medium">{title}</p>
-      <div className="mx-auto mt-1 max-w-md text-sm opacity-70">{children}</div>
+      <div className="mx-auto mt-1 max-w-md text-sm text-muted">{children}</div>
     </div>
   );
 }
@@ -73,12 +74,12 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
       ref={ref}
       onClose={onClose}
       aria-label={title}
-      className="m-auto max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-background p-6 text-foreground shadow-xl backdrop:bg-black/50"
+      className="m-auto max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-line bg-background p-6 text-foreground shadow-xl backdrop:bg-black/50"
     >
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">{title}</h2>
-        <button type="button" onClick={() => ref.current?.close()} aria-label="Cerrar" className="px-2 text-xl opacity-60 hover:opacity-100">
-          ×
+        <button type="button" onClick={() => ref.current?.close()} aria-label="Cerrar" className="icon-button border-0">
+          <XIcon />
         </button>
       </div>
       {children}

@@ -33,16 +33,19 @@ const people = {};
 for (const name of ["Ana", "Luis", "Carla"]) people[name] = await signIn(name);
 
 // Ana crea el equipo (si no lo tiene) y el resto se une con el código.
-let { data: team } = await people.Ana.supabase.from("teams").select("join_code").maybeSingle();
+const findTeam = () =>
+  people.Ana.supabase.from("teams").select("id, join_code").eq("name", "Equipo Demo").limit(1).maybeSingle();
+let { data: team } = await findTeam();
 if (!team) {
   const created = await people.Ana.supabase.rpc("create_team", { p_name: "Equipo Demo" });
   if (created.error) throw created.error;
-  ({ data: team } = await people.Ana.supabase.from("teams").select("join_code").single());
+  ({ data: team } = await findTeam());
 }
 for (const name of ["Luis", "Carla"]) {
   const { error } = await people[name].supabase.rpc("join_team", { p_code: team.join_code });
   if (error && error.message !== "already_in_team") throw error;
 }
+for (const { supabase } of Object.values(people)) await supabase.rpc("switch_team", { p_team: team.id });
 
 const work = [
   ["Ana", "Arreglar el login", "Los usuarios quedan fuera cuando vence el token."],

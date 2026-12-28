@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useSession } from "@/components/AppShell";
 import { Avatar, ErrorText, PageTitle } from "@/components/ui";
@@ -45,7 +46,9 @@ export default function ProfilePage() {
 
   return (
     <>
-      <PageTitle title="Mi perfil" hint="Tu equipo ve esto en la sección Equipo. Ayuda a saber a quién preguntarle qué." />
+      <PageTitle title="Mi perfil" hint="Tu equipo ve esto en la sección Equipo. Ayuda a saber a quién preguntarle qué.">
+        <Link href={`/people/${me.id}`} className="button-soft">Ver cómo se ve</Link>
+      </PageTitle>
       <div className="flex max-w-xl flex-col gap-8">
         <form onSubmit={save} className="flex flex-col gap-3">
           <Avatar name={me.display_name} url={me.avatar_url} size={72} />
@@ -79,7 +82,7 @@ export default function ProfilePage() {
           <p className="my-2 text-sm opacity-75">
             {connected
               ? "Conectado en esta pestaña: puedes agregar y actualizar tus repos privados."
-              : "Conéctalo para agregar repos privados. GitHub pedirá permiso sobre tus repositorios; Contexto solo los lee. El permiso no se guarda en la base de datos: al cerrar la pestaña hay que conectar de nuevo."}
+              : "Conéctalo para agregar repos privados. GitHub pedirá permiso sobre tus repositorios; PrideGit solo los lee. El permiso no se guarda en la base de datos: al cerrar la pestaña hay que conectar de nuevo."}
           </p>
           {!connected && (
             <button onClick={() => connectGithub().catch((cause: Error) => setError(cause.message))} className="button-soft">

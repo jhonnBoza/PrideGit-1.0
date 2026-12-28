@@ -1,4 +1,4 @@
-# Contexto
+# PrideGit
 
 Junta en un solo lugar lo que pasa en cada proyecto, lo explica en lenguaje sencillo y avisa cuando alguien está por repetir trabajo.
 

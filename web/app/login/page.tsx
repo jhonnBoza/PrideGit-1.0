@@ -1,5 +1,7 @@
 "use client";
 
+import { MarkGithubIcon } from "@primer/octicons-react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { finishGithub } from "@/lib/github-connection";
@@ -65,17 +67,18 @@ export default function LoginPage() {
 
   return (
     <main className="mx-auto w-full max-w-sm px-4 py-16">
-      <h1 className="text-2xl font-semibold">Contexto</h1>
-      <p className="mt-1 text-sm opacity-70">Entiende tus proyectos, recuerda lo que se decidió y no repitas trabajo.</p>
+      <Image src="/logo.png" alt="" width={112} height={112} className="mx-auto mb-4" />
+      <h1 className="text-center text-2xl font-semibold">Entra a PrideGit</h1>
+      <p className="mt-1 text-center text-sm text-muted">Entiende tus proyectos, recuerda lo que se decidió y no repitas trabajo.</p>
 
       <div className="mt-8 flex flex-col gap-2">
         <button type="button" onClick={() => signInWithGithub()} className="button">
-          Continuar con GitHub
+          <MarkGithubIcon /> Continuar con GitHub
         </button>
       </div>
       <p className="mt-6 text-center text-sm opacity-60">o con tu correo</p>
 
-      <form onSubmit={handleSubmit} className="mt-2 flex flex-col gap-3">
+      <form onSubmit={handleSubmit} className="card mt-3 flex flex-col gap-3 bg-inset">
         {isSignUp && (
           <label className="text-sm">
             Nombre
@@ -105,7 +108,7 @@ export default function LoginPage() {
 
       <button
         type="button"
-        className="mt-2 text-sm underline"
+        className="mt-4 w-full text-center text-sm text-accent hover:underline"
         onClick={() => {
           setIsSignUp(!isSignUp);
           setMessage("");

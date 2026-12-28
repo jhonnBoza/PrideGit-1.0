@@ -20,10 +20,17 @@ export async function GET(request: Request) {
   const { supabase, profile } = auth;
 
   const days = Number(new URL(request.url).searchParams.get("days"));
-  const since =
-    days >= 1 && days <= 90
-      ? new Date(Date.now() - days * 86_400_000).toISOString()
-      : profile.last_seen_at;
+  let since = new Date(Date.now() - days * 86_400_000).toISOString();
+  if (!(days >= 1 && days <= 90)) {
+    const { data, error } = await supabase
+      .from("team_members")
+      .select("last_seen_at")
+      .eq("team_id", profile.team_id)
+      .eq("profile_id", profile.id)
+      .single();
+    if (error) return Response.json({ error: "No se pudo leer tu última visita." }, { status: 500 });
+    since = data.last_seen_at;
+  }
 
   const [entries, projects] = await Promise.all([
     recentEntries(supabase, { since, limit: 40 }),

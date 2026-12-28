@@ -1,3 +1,4 @@
+import 'package:contexto_mobile/core/ui.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -42,33 +43,69 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.all(24),
-          children: [
-            Text('Contexto', style: Theme.of(context).textTheme.headlineMedium),
-            const Text('Que tu equipo no haga dos veces lo mismo.'),
-            const SizedBox(height: 24),
-            TextField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(labelText: 'Correo'),
-            ),
-            TextField(
-              controller: _password,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'Contraseña'),
-              onSubmitted: (_) => _signIn(),
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: _loading ? null : _signIn,
-              child: Text(_loading ? 'Un momento…' : 'Entrar'),
-            ),
-            if (_error != null) Text(_error!, style: const TextStyle(color: Colors.red)),
-          ],
+      body: SafeArea(
+        child: Center(
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.all(24),
+            children: [
+              Center(child: Image.asset('assets/logo.png', width: 128, excludeFromSemantics: true)),
+              const SizedBox(height: 20),
+              const Text(
+                'PrideGit',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800),
+              ),
+              const Text(
+                'Que tu equipo no haga dos veces lo mismo.',
+                textAlign: TextAlign.center,
+                style: mutedStyle,
+              ),
+              const SizedBox(height: 32),
+              Group(
+                dividerIndent: 16,
+                children: [
+                  _field(_email, 'Correo', keyboardType: TextInputType.emailAddress),
+                  _field(_password, 'Contraseña', obscure: true),
+                ],
+              ),
+              FilledButton(
+                onPressed: _loading ? null : _signIn,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.solid,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(52),
+                  textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                ),
+                child: Text(_loading ? 'Un momento…' : 'Entrar'),
+              ),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.red)),
+                ),
+            ],
+          ),
         ),
+      ),
+    );
+  }
+
+  Widget _field(
+    TextEditingController controller,
+    String label, {
+    TextInputType? keyboardType,
+    bool obscure = false,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: TextField(
+        controller: controller,
+        keyboardType: keyboardType,
+        obscureText: obscure,
+        autocorrect: false,
+        onSubmitted: obscure ? (_) => _signIn() : null,
+        decoration: InputDecoration(labelText: label, border: InputBorder.none),
       ),
     );
   }

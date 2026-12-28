@@ -1,9 +1,11 @@
 "use client";
 
+import { MarkGithubIcon, RepoIcon } from "@primer/octicons-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useState, type FormEvent } from "react";
 import { useSession } from "@/components/AppShell";
+import { Languages } from "@/components/icons";
 import { ProjectFields, readProjectForm } from "@/components/ProjectFields";
 import { Badge, Empty, ErrorText, Loading, Modal, PageTitle, timeAgo } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -28,7 +30,8 @@ export default function ProjectsPage() {
   const { data: projects, error, reload } = useQuery(load);
   const [category, setCategory] = useState("");
   const [search, setSearch] = useState("");
-  const [creating, setCreating] = useState(false);
+  // En la URL, para poder abrirlo desde el «+» de cualquier pantalla.
+  const creating = useSearchParams().has("new");
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
 
@@ -79,7 +82,7 @@ export default function ProjectsPage() {
   return (
     <>
       <PageTitle title="Proyectos" hint="Cada proyecto junta su historial, sus tareas y lo que se decidió, con el nombre y la categoría que tú elijas.">
-        <button onClick={() => setCreating(true)} className="button">Nuevo proyecto</button>
+        <button onClick={() => router.push("/projects?new=1")} className="button"><RepoIcon /> Nuevo proyecto</button>
       </PageTitle>
       <ErrorText>{error || (!creating && message)}</ErrorText>
       {!projects && !error && <Loading />}
@@ -94,63 +97,60 @@ export default function ProjectsPage() {
       )}
 
       {projects && projects.length > 0 && (
-        <div className="mb-5 flex flex-wrap items-center gap-2">
-          {["", ...categories].map((c) => (
-            <button
-              key={c}
-              onClick={() => setCategory(c)}
-              aria-pressed={category === c}
-              className="rounded-full border border-foreground/20 px-3 py-1 text-sm aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-white"
-            >
-              {c || "Todos"}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             aria-label="Buscar proyecto"
-            placeholder="Buscar"
-            className="field mt-0 ml-auto max-w-48 py-1"
+            placeholder="Buscar un proyecto…"
+            className="field mt-0 min-w-48 flex-1 text-sm"
           />
+          <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Categoría" className="field mt-0 w-auto text-sm">
+            <option value="">Todas las categorías</option>
+            {categories.map((c) => <option key={c}>{c}</option>)}
+          </select>
         </div>
       )}
-      {projects && projects.length > 0 && shown?.length === 0 && <p className="opacity-70">Ningún proyecto coincide.</p>}
+      {projects && projects.length > 0 && shown?.length === 0 && <p className="py-6 text-muted">Ningún proyecto coincide.</p>}
 
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-2 divide-y divide-line">
         {shown?.map((project) => {
           const tasks = project.work_items.filter((t) => t.status !== "dropped");
           const done = tasks.filter((t) => t.status === "done").length;
           return (
-            <li key={project.id}>
-              <Link href={`/projects/${project.id}`} className="card flex h-full flex-col gap-2 hover:border-accent">
-                <div className="flex items-start justify-between gap-2">
-                  <h2 className="font-semibold">{project.name}</h2>
-                  <Badge tone="accent">{project.category}</Badge>
-                </div>
-                <p className="line-clamp-3 flex-1 text-sm opacity-75">
+            <li key={project.id} className="flex flex-col gap-3 py-6 sm:flex-row sm:items-start sm:gap-8">
+              <div className="min-w-0 flex-1">
+                <h2 className="flex flex-wrap items-center gap-2">
+                  <RepoIcon className="shrink-0 text-muted" />
+                  <Link href={`/projects/${project.id}`} className="text-lg font-semibold text-accent hover:underline">{project.name}</Link>
+                  <Badge>{project.category}</Badge>
+                </h2>
+                <p className="mt-2 line-clamp-2 max-w-2xl text-sm text-muted">
                   {project.summary?.what_is ?? project.description ?? "Sin descripción todavía."}
                 </p>
-                {tasks.length > 0 && (
-                  <div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-foreground/10">
-                      <div className="h-full bg-accent" style={{ width: `${(done / tasks.length) * 100}%` }} />
-                    </div>
-                    <p className="mt-1 text-xs opacity-60">{done} de {tasks.length} tareas hechas</p>
-                  </div>
-                )}
-                <p className="truncate text-xs opacity-60">
-                  {project.repo ?? "Sin repositorio"}
-                  {project.synced_at && ` · actualizado ${timeAgo(project.synced_at)}`}
+                <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+                  <Languages names={project.languages.slice(0, 3)} />
+                  <span className="inline-flex items-center gap-1">
+                    {project.repo ? <><MarkGithubIcon size={12} /> {project.repo}</> : "Sin repositorio"}
+                  </span>
+                  {project.synced_at && <span>Actualizado {timeAgo(project.synced_at)}</span>}
                 </p>
-              </Link>
+              </div>
+              {tasks.length > 0 && (
+                <div className="w-full sm:w-40">
+                  <div className="h-2 overflow-hidden rounded-full bg-foreground/10">
+                    <div className="h-full bg-emerald-600" style={{ width: `${(done / tasks.length) * 100}%` }} />
+                  </div>
+                  <p className="mt-1 text-xs text-muted">{done} de {tasks.length} tareas hechas</p>
+                </div>
+              )}
             </li>
           );
         })}
       </ul>
-
       {creating && (
-        <Modal title="Nuevo proyecto" onClose={() => setCreating(false)}>
+        <Modal title="Nuevo proyecto" onClose={() => router.replace("/projects")}>
           <form onSubmit={create} className="flex flex-col gap-3">
             <ProjectFields categories={categories} />
             <ErrorText>{message}</ErrorText>

@@ -6,7 +6,6 @@ export type Profile = {
   team_id: string;
   display_name: string;
   github_username: string | null;
-  last_seen_at: string;
 };
 
 type Auth =
@@ -34,7 +33,7 @@ export async function authenticate(request: Request): Promise<Auth> {
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("id, team_id, display_name, github_username, last_seen_at")
+    .select("id, team_id, display_name, github_username")
     .eq("id", data.user.id)
     .single();
   if (profileError) return fail(500, "No se pudo leer tu perfil.");

@@ -1,60 +1,69 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-/// Lista que carga de la API, con estados de carga, error y vacío.
-class AsyncList extends StatefulWidget {
-  const AsyncList({
-    super.key,
-    required this.load,
-    required this.itemBuilder,
-    required this.emptyText,
-  });
+import 'teams.dart';
+import 'ui.dart';
 
-  final Future<List<Map<String, dynamic>>> Function() load;
-  final Widget Function(Map<String, dynamic> item, VoidCallback reload) itemBuilder;
-  final String emptyText;
+/// Pantalla con cabecera y una lista que se carga, con sus estados de carga y
+/// error. Deslizar hacia abajo recarga.
+class AsyncList extends StatefulWidget {
+  const AsyncList({super.key, required this.load, required this.builder, this.header = const []});
+
+  final Future<List<JsonMap>> Function() load;
+  final List<Widget> header;
+
+  /// Recibe todo lo cargado; así cada pantalla filtra y muestra su vacío.
+  final Widget Function(List<JsonMap> items, VoidCallback reload) builder;
 
   @override
   State<AsyncList> createState() => AsyncListState();
 }
 
 class AsyncListState extends State<AsyncList> {
-  late Future<List<Map<String, dynamic>>> _items = widget.load();
+  List<JsonMap>? _items;
+  Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    reload();
+  }
 
   Future<void> reload() async {
-    final next = widget.load();
-    setState(() => _items = next);
-    // El error lo pinta el FutureBuilder.
-    await next.then((_) {}, onError: (_) {});
+    try {
+      final items = await widget.load();
+      if (!mounted) return;
+      setState(() {
+        _items = items;
+        _error = null;
+      });
+    } catch (error) {
+      if (mounted) setState(() => _error = error);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return RefreshIndicator(
+    final items = _items;
+    return RefreshIndicator.adaptive(
       onRefresh: reload,
-      child: FutureBuilder(
-        future: _items,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final items = snapshot.data;
-          if (snapshot.hasError || items == null || items.isEmpty) {
-            return ListView(
-              padding: const EdgeInsets.all(32),
-              children: [
-                Text(
-                  snapshot.hasError ? '${snapshot.error}' : widget.emptyText,
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            );
-          }
-          return ListView.builder(
-            padding: const EdgeInsets.all(12),
-            itemCount: items.length,
-            itemBuilder: (context, index) => widget.itemBuilder(items[index], reload),
-          );
-        },
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(16, 8, 16, MediaQuery.paddingOf(context).bottom + 16),
+        children: [
+          ...widget.header,
+          if (_error != null)
+            const EmptyState(
+              icon: CupertinoIcons.wifi_slash,
+              color: AppColors.red,
+              title: 'No se pudo cargar',
+              text: 'Desliza hacia abajo para intentar de nuevo.',
+            )
+          else if (items == null)
+            const Padding(padding: EdgeInsets.all(48), child: CupertinoActivityIndicator())
+          else
+            widget.builder(items, reload),
+        ],
       ),
     );
   }

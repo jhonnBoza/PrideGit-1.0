@@ -1,7 +1,9 @@
 "use client";
 
+import { GitCommitIcon } from "@primer/octicons-react";
 import { useState } from "react";
 import type { Activity } from "@/lib/types";
+import { KindIcon } from "@/components/icons";
 import { Avatar, Badge, Empty, type Tone } from "../ui";
 
 const KIND = { commit: "Commit", pull: "Pull request", issue: "Issue" };
@@ -57,18 +59,18 @@ export function History({ activity, hasRepo }: { activity: Activity[]; hasRepo: 
 
       {[...days].map(([label, items]) => (
         <section key={label} className="mb-6">
-          <h2 className="mb-2 text-sm font-semibold opacity-60">{label}</h2>
-          <ul className="flex flex-col gap-3 border-l-2 border-foreground/10 pl-4">
+          <h2 className="mb-2 flex items-center gap-3 text-sm text-muted"><GitCommitIcon /> {label}</h2>
+          <ul className="box ml-7">
             {items.map((a) => (
-              <li key={a.id} className="flex gap-3">
-                <Avatar name={a.author} size={28} />
-                <div className="min-w-0">
+              <li key={a.id} className="row">
+                <span className="mt-0.5"><KindIcon kind={a.kind} state={a.state} /></span>
+                <div className="min-w-0 flex-1">
                   <p>
-                    <a href={a.url} target="_blank" rel="noreferrer" className="font-medium hover:underline">{a.title}</a>
+                    <a href={a.url} target="_blank" rel="noreferrer" className="font-semibold hover:text-accent hover:underline">{a.title}</a>
                   </p>
-                  {a.body && <p className="line-clamp-2 text-sm opacity-70">{a.body}</p>}
+                  {a.body && <p className="line-clamp-2 text-sm text-muted">{a.body}</p>}
                   <p className="mt-1 flex flex-wrap items-center gap-2 text-xs">
-                    <span className="opacity-60">{a.author}</span>
+                    <Avatar name={a.author} size={18} /><span className="text-muted">{a.author}</span>
                     <Badge>{KIND[a.kind]}</Badge>
                     {a.state && STATE[a.state] && <Badge tone={STATE[a.state].tone}>{STATE[a.state].label}</Badge>}
                   </p>

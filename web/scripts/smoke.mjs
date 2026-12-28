@@ -42,10 +42,34 @@ const check = (condition, message) => {
 };
 
 const [ana, luis] = await Promise.all([signIn("ana"), signIn("luis")]);
-const { data: team } = await ana.supabase.from("teams").select("id").single();
+const { data: team } = await ana.supabase.from("teams").select("id").eq("name", "Equipo Demo").limit(1).single();
+const switchTo = async (person, id) => {
+  const { error } = await person.supabase.rpc("switch_team", { p_team: id });
+  if (error) throw error;
+};
+await Promise.all([switchTo(ana, team.id), switchTo(luis, team.id)]);
 const created = [];
 
 try {
+  await step("Cambiar de equipo: no se mezcla nada", async () => {
+    const name = "Grupo de tesis (ejemplo)";
+    const find = () => ana.supabase.from("teams").select("id").eq("name", name).limit(1).maybeSingle();
+    let { data: thesis } = await find();
+    if (!thesis) {
+      const { error } = await ana.supabase.rpc("create_team", { p_name: name, p_kind: "Estudios" });
+      if (error) throw error;
+      ({ data: thesis } = await find());
+    }
+    try {
+      await switchTo(ana, thesis.id);
+      const { data } = await ana.supabase.from("work_items").select("team_id");
+      check(data.every((t) => t.team_id === thesis.id), "se ven tareas del otro equipo");
+    } finally {
+      await switchTo(ana, team.id);
+    }
+    const { data } = await ana.supabase.from("work_items").select("id").limit(1);
+    check(data.length === 1, "al volver no se ven las tareas del equipo");
+  });
   await step("Proyecto de ejemplo", async () => {
     created.push((await ana.api("/api/demo", "POST")).id);
   });
@@ -109,6 +133,7 @@ try {
 
   await Promise.all([
     step("Qué me perdí", async () => {
+      await luis.api("/api/digest"); // desde su última visita a este equipo
       const { digest, count } = await luis.api("/api/digest?days=7");
       check(digest, "sin resumen");
       return `${count} movimientos. ${digest.headline}`;
@@ -124,6 +149,62 @@ try {
     step("Perfil", async () => {
       const { error } = await luis.supabase.from("profiles").update({ title: "Backend", skills: ["Node.js", "PostgreSQL"] }).eq("id", luis.id);
       if (error) throw error;
+    }),
+    step("Chat: el mensaje de Ana le llega a Luis en vivo", async () => {
+      const body = `Mensaje de prueba ${Date.now()}`;
+      const channel = luis.supabase.channel("smoke");
+      let sent;
+      try {
+        const received = new Promise((resolve, reject) => {
+          setTimeout(() => reject(new Error("no llegó en 20 s")), 20_000).unref();
+          channel
+            .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, ({ new: row }) => {
+              if (row.body === body) resolve();
+            })
+            // "system" avisa cuando el servidor ya escucha la tabla; antes, un mensaje se perdería.
+            .on("system", {}, async ({ status, message }) => {
+              if (status !== "ok") return reject(new Error(message));
+              const { data, error } = await ana.supabase.from("messages").insert({ body }).select("id").single();
+              if (error) return reject(error);
+              sent = data.id;
+            })
+            .subscribe();
+        });
+        await received;
+      } finally {
+        await luis.supabase.removeChannel(channel);
+        if (sent) await ana.supabase.from("messages").delete().eq("id", sent);
+      }
+    }),
+    step("Mi día: cerrar una tarea de otro equipo sin entrar", async () => {
+      const day = async () => (await ana.supabase.rpc("my_day").throwOnError()).data;
+      const task = (await day()).find((t) => t.team_id !== team.id);
+      if (!task) return "Ana no tiene tareas en otros equipos (falta npm run seed:groups)";
+      const set = (person, p_status) => person.supabase.rpc("set_my_task_status", { p_item: task.id, p_status });
+      check((await set(luis, "done")).error, "Luis pudo cerrar una tarea de Ana");
+      check(!(await set(ana, "done")).error, "Ana no pudo cerrar su tarea");
+      try {
+        check(!(await day()).some((t) => t.id === task.id), "la tarea cerrada sigue saliendo");
+      } finally {
+        await set(ana, task.status);
+      }
+      return `${task.team_name}: ${task.title}`;
+    }),
+    step("Al asignar a Luis, se compara con lo de los demás y no con lo suyo", async () => {
+      const { item, alerts } = await ana.api("/api/work-items", "POST", {
+        title: "Corregir el inicio de sesión",
+        description: "La sesión expira y no se renueva.",
+        assignee_id: luis.id,
+      });
+      try {
+        const { data } = await ana.supabase.from("work_items").select("id, author_id, assignee_id").throwOnError();
+        const owner = (id) => data.filter((t) => t.id === id).map((t) => t.assignee_id ?? t.author_id)[0];
+        const owners = alerts.filter((a) => a.related_item_id).map((a) => owner(a.related_item_id));
+        check(!owners.includes(luis.id), "avisó contra una tarea del propio Luis");
+        check(owners.includes(ana.id), "no avisó contra la tarea de Ana");
+      } finally {
+        await ana.supabase.from("work_items").delete().eq("id", item.id);
+      }
     }),
     step("Sin sesión no se entra", async () => {
       const response = await fetch(`${app}/api/alerts`);

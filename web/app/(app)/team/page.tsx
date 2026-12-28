@@ -1,5 +1,7 @@
 "use client";
 
+import { CopyIcon, MarkGithubIcon, PersonAddIcon } from "@primer/octicons-react";
+import Link from "next/link";
 import { useState } from "react";
 import { useSession } from "@/components/AppShell";
 import { Avatar, Badge, ErrorText, Loading, PageTitle } from "@/components/ui";
@@ -58,12 +60,12 @@ export default function TeamPage() {
 
       <section className="card mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-semibold">Invita a tu equipo</h2>
+          <h2 className="flex items-center gap-2 font-semibold"><PersonAddIcon className="text-muted" /> Invita a tu equipo</h2>
           <p className="text-sm opacity-70">Comparte este código: lo escriben al crear su cuenta.</p>
         </div>
         <div className="flex items-center gap-2">
           <code className="rounded-md bg-foreground/10 px-3 py-2 font-mono text-lg tracking-widest">{team.join_code}</code>
-          <button onClick={copy} className="button-soft">{copied ? "Copiado" : "Copiar"}</button>
+          <button onClick={copy} className="button-soft"><CopyIcon /> {copied ? "Copiado" : "Copiar"}</button>
         </div>
       </section>
 
@@ -87,7 +89,7 @@ export default function TeamPage() {
               <div className="flex items-center gap-3">
                 <Avatar name={member.display_name} url={member.avatar_url} size={44} />
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{member.display_name}{member.id === me.id && " (tú)"}</p>
+                  <p className="font-semibold"><Link href={`/people/${member.id}`} className="text-accent hover:underline">{member.display_name}</Link>{member.id === me.id && " (tú)"}</p>
                   <p className="truncate text-sm opacity-70">{member.title ?? "Sin rol indicado"}</p>
                 </div>
                 {member.role === "lead" && <Badge tone="accent">Líder</Badge>}
@@ -106,8 +108,8 @@ export default function TeamPage() {
                 </ul>
               )}
               {member.github_username && (
-                <a href={`https://github.com/${member.github_username}`} target="_blank" rel="noreferrer" className="mt-3 inline-block text-xs underline opacity-70">
-                  github.com/{member.github_username}
+                <a href={`https://github.com/${member.github_username}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1 text-xs text-muted hover:text-accent">
+                  <MarkGithubIcon size={12} /> {member.github_username}
                 </a>
               )}
             </li>

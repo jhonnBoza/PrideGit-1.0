@@ -4,6 +4,7 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { STATUS_LABEL, type Task, type TaskStatus } from "@/lib/types";
 import { useSession } from "./AppShell";
+import { TaskIcon } from "./icons";
 import { TaskDialog } from "./TaskDialog";
 import { Avatar, Badge, ErrorText } from "./ui";
 
@@ -52,10 +53,10 @@ export function TaskBoard({ tasks, onChanged }: { tasks: Task[]; onChanged: () =
                 setOver(null);
                 void move(e.dataTransfer.getData("text/plain"), column);
               }}
-              className={`rounded-lg p-3 ${over === column ? "bg-accent/15" : "bg-foreground/5"}`}
+              className={`rounded-md border p-3 ${over === column ? "border-accent bg-accent/10" : "border-line bg-inset"}`}
             >
-              <h3 className="mb-3 flex justify-between text-sm font-semibold">
-                {STATUS_LABEL[column]} <span className="opacity-50">{items.length}</span>
+              <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold">
+                <TaskIcon status={column} /> {STATUS_LABEL[column]} <span className="counter">{items.length}</span>
               </h3>
               {items.length === 0 && <p className="py-4 text-center text-sm opacity-50">Nada aquí</p>}
               <ul className="flex flex-col gap-2">
@@ -67,9 +68,9 @@ export function TaskBoard({ tasks, onChanged }: { tasks: Task[]; onChanged: () =
                       key={task.id}
                       draggable
                       onDragStart={(e) => e.dataTransfer.setData("text/plain", task.id)}
-                      className="cursor-grab rounded-md border border-foreground/10 bg-background p-3 shadow-sm"
+                      className="cursor-grab rounded-md border border-line bg-background p-3 hover:border-muted"
                     >
-                      <button onClick={() => setOpen(task)} className="text-left text-sm font-medium hover:underline">
+                      <button onClick={() => setOpen(task)} className="text-left text-sm font-medium hover:text-accent">
                         {task.title}
                       </button>
                       <div className="mt-2 flex items-center gap-2 text-xs">
@@ -82,7 +83,7 @@ export function TaskBoard({ tasks, onChanged }: { tasks: Task[]; onChanged: () =
                           aria-label={`Estado de ${task.title}`}
                           value={task.status}
                           onChange={(e) => void move(task.id, e.target.value as TaskStatus)}
-                          className="rounded border border-foreground/20 bg-background px-1 py-0.5"
+                          className="rounded border border-line bg-background px-1 py-0.5"
                         >
                           {Object.entries(STATUS_LABEL).map(([value, label]) => (
                             <option key={value} value={value}>{label}</option>

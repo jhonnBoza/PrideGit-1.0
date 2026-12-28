@@ -1,6 +1,14 @@
+import 'package:contexto_mobile/core/api.dart';
+import 'package:contexto_mobile/core/teams.dart';
+import 'package:contexto_mobile/core/ui.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-import '../../core/api.dart';
+const _examples = [
+  '¿En qué está trabajando cada persona?',
+  '¿Qué decisiones tomamos y por qué?',
+  '¿Qué problemas siguen abiertos?',
+];
 
 /// Pregunta al equipo. La respuesta y sus citas vienen de la API.
 class ChatPage extends StatefulWidget {
@@ -12,7 +20,7 @@ class ChatPage extends StatefulWidget {
 
 class _ChatPageState extends State<ChatPage> {
   final _question = TextEditingController();
-  final List<({String question, String answer, List<String> sources})> _turns = [];
+  final List<({String question, String answer, List<JsonMap> sources})> _turns = [];
   String? _pending;
 
   @override
@@ -21,8 +29,8 @@ class _ChatPageState extends State<ChatPage> {
     super.dispose();
   }
 
-  Future<void> _ask() async {
-    final question = _question.text.trim();
+  Future<void> _ask([String? example]) async {
+    final question = example ?? _question.text.trim();
     if (question.length < 3 || _pending != null) return;
     _question.clear();
     setState(() => _pending = question);
@@ -38,17 +46,17 @@ class _ChatPageState extends State<ChatPage> {
           ],
         },
       );
-      final sources = (reply['sources'] as List).cast<Map<String, dynamic>>();
+      final sources = (reply['sources'] as List).cast<JsonMap>();
       if (!mounted) return;
       setState(() => _turns.add((
             question: question,
             answer: reply['answer'] as String,
-            sources: [for (final source in sources) source['title'] as String],
+            sources: sources,
           )));
     } on ApiException catch (e) {
       if (!mounted) return;
       _question.text = question;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      showMessage(context, e.message);
     } finally {
       if (mounted) setState(() => _pending = null);
     }
@@ -61,67 +69,73 @@ class _ChatPageState extends State<ChatPage> {
       children: [
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
             children: [
-              if (_turns.isEmpty && pending == null)
-                const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text(
-                    'Pregunta por tareas, decisiones o avances. Ej.: ¿qué problemas siguen abiertos?',
-                    textAlign: TextAlign.center,
-                  ),
+              const LargeTitle('Preguntar'),
+              if (_turns.isEmpty && pending == null) ...[
+                const EmptyState(
+                  icon: CupertinoIcons.sparkles,
+                  title: 'Pregúntale a la memoria del equipo',
+                  text: 'Respondo con tareas, commits, decisiones y notas, y te muestro de dónde lo saqué.',
                 ),
-              for (final turn in _turns) ...[
-                _Bubble(turn.question, mine: true),
-                _Bubble(
-                  turn.sources.isEmpty
-                      ? turn.answer
-                      : '${turn.answer}\n\nBasado en:\n${turn.sources.map((s) => '• $s').join('\n')}',
+                Group(
+                  children: [
+                    for (final example in _examples)
+                      RowTile(
+                        leading: const Icon(CupertinoIcons.chat_bubble_text, color: AppColors.accent),
+                        title: example,
+                        onTap: () => _ask(example),
+                      ),
+                  ],
                 ),
               ],
+              for (final turn in _turns) ...[
+                _mine(turn.question),
+                Align(alignment: Alignment.centerLeft, child: Bubble(child: SelectableText(turn.answer))),
+                const SizedBox(height: 12),
+                if (turn.sources.isNotEmpty)
+                  Group(
+                    children: [
+                      for (final source in turn.sources)
+                        RowTile(
+                          leading: kindIcon(source['kind'] as String?),
+                          title: source['title'] as String,
+                          subtitle: [
+                            kindLabels[source['kind']] ?? 'Tarea',
+                            ?source['author'],
+                            shortAgo(source['happened_at'] as String),
+                          ].join(' · '),
+                        ),
+                    ],
+                  ),
+              ],
               if (pending != null) ...[
-                _Bubble(pending, mine: true),
-                const LinearProgressIndicator(),
+                _mine(pending),
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Bubble(child: CupertinoActivityIndicator()),
+                ),
               ],
             ],
           ),
         ),
         Padding(
-          padding: const EdgeInsets.all(12),
-          child: TextField(
+          padding: EdgeInsets.fromLTRB(16, 4, 16, MediaQuery.paddingOf(context).bottom + 4),
+          child: SendField(
             controller: _question,
-            onSubmitted: (_) => _ask(),
-            decoration: InputDecoration(
-              labelText: 'Pregúntale al equipo',
-              border: const OutlineInputBorder(),
-              suffixIcon: IconButton(
-                tooltip: 'Preguntar',
-                onPressed: _ask,
-                icon: const Icon(Icons.send),
-              ),
-            ),
+            hint: 'Pregúntale al equipo',
+            tooltip: 'Preguntar',
+            maxLength: 500,
+            busy: pending != null,
+            onSend: _ask,
           ),
         ),
       ],
     );
   }
-}
 
-class _Bubble extends StatelessWidget {
-  const _Bubble(this.text, {this.mine = false});
-
-  final String text;
-  final bool mine;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: Card(
-        color: mine ? colors.primaryContainer : null,
-        child: Padding(padding: const EdgeInsets.all(12), child: Text(text)),
-      ),
-    );
-  }
+  Widget _mine(String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Align(alignment: Alignment.centerRight, child: Bubble(mine: true, child: Text(text))),
+      );
 }

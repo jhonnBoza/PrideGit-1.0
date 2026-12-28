@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertIcon, CheckCircleIcon, PaperAirplaneIcon } from "@primer/octicons-react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
@@ -53,7 +54,7 @@ export function TaskForm({
   }
 
   return (
-    <form onSubmit={submit} className="card flex flex-col gap-2">
+    <form onSubmit={submit} className="card flex flex-col gap-2 focus-within:border-accent">
       <input
         name="title"
         required
@@ -61,10 +62,10 @@ export function TaskForm({
         maxLength={140}
         aria-label="Tarea"
         placeholder="¿En qué vas a trabajar? Ej.: Corregir el inicio de sesión"
-        className="field mt-0"
+        className="w-full bg-transparent py-1 outline-none placeholder:text-muted"
       />
       <details>
-        <summary className="cursor-pointer text-sm opacity-70">Más detalles</summary>
+        <summary className="cursor-pointer text-sm text-muted">Proyecto, responsable y fecha</summary>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           <textarea
             name="description"
@@ -103,21 +104,23 @@ export function TaskForm({
           </label>
         </div>
       </details>
-      <button disabled={saving} className="button self-start">
-        {saving ? "Guardando y revisando si ya se hace…" : "Agregar tarea"}
+      <button disabled={saving} className="button self-end">
+        <PaperAirplaneIcon /> {saving ? "Guardando y revisando si ya se hace…" : "Agregar tarea"}
       </button>
 
       <ErrorText>{error}</ErrorText>
       {result && result.alerts.length === 0 && (
-        <p role="status" className="text-sm">
+        <p role="status" className="flex items-center gap-2 text-sm">
+          {result.checked && <CheckCircleIcon className="shrink-0 text-emerald-600 dark:text-emerald-400" />}
           {result.checked
-            ? "Guardada. Nadie más está haciendo algo parecido."
+            ? "Guardada. No encontré trabajo parecido."
             : "Guardada, pero la IA no respondió y no se pudo revisar si está repetida."}
         </p>
       )}
       {result?.alerts.map((alert, i) => (
         <div key={i} role="alert" className="rounded-md border border-amber-500 bg-amber-500/10 p-3 text-sm">
-          <p className="font-semibold">
+          <p className="flex items-center gap-2 font-semibold">
+            <AlertIcon className="text-amber-600 dark:text-amber-400" />
             {alert.overlap_level === "duplicate" ? "Ojo: esto ya se está haciendo" : "Ojo: se cruza con otro trabajo"}
           </p>
           <p className="mt-1">{alert.reason}</p>
