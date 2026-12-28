@@ -2,7 +2,7 @@
 
 Detecta cuando dos personas del equipo hacen algo parecido y explica por qué.
 
-**Estado:** autenticación, tablero "Hoy", detección de duplicados y alertas implementados. **Todavía no probados contra Supabase ni Claude reales.** No incluye resumen, chat, notas de reunión ni app móvil.
+**Estado:** autenticación, tablero "Hoy", detección de duplicados y alertas implementados. **Todavía no probados contra Gemini reales.** No incluye resumen, chat, notas de reunión ni app móvil.
 
 ## Ejecutar
 
@@ -10,7 +10,7 @@ Detecta cuando dos personas del equipo hacen algo parecido y explica por qué.
 2. **SQL Editor:** pega y ejecuta, en orden, los archivos de `supabase/migrations/`.
 3. **Edge Functions → Deploy a new function → Via editor:** nombre `embed`, pega `supabase/functions/embed/index.ts` y despliega.
 4. **Authentication → Sign In / Providers → Email:** desactiva "Confirm email" (solo para la demo).
-5. Copia `web/.env.example` como `web/.env.local` y completa la URL, la *publishable key*, `ANTHROPIC_API_KEY` y `SEED_PASSWORD`.
+5. Copia `web/.env.example` como `web/.env.local` y completa la URL, la *publishable key*, `GEMINI_API_KEY` (gratis en [Google AI Studio](https://aistudio.google.com/apikey)) y `SEED_PASSWORD`.
 6. Levanta la app:
 
 ```powershell

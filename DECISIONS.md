@@ -90,3 +90,9 @@ Prueba real del 28/12 contra "Arreglar el login" (muestra mínima, no es la eval
 
 ### D18. La función `embed` acepta la clave pública
 - No exige sesión de usuario. **Riesgo:** cualquiera con la clave pública podría consumir cómputo del proyecto.
+
+### D19. Juez: Gemini 3.5 Flash-Lite (reemplaza a D10)
+- **Opciones:** Claude Haiku 5.5 (pago) o Gemini (nivel gratuito).
+- **Elección de Jhon:** Gemini, porque la demo es de un día y sin producción masiva.
+- **Cómo:** SDK `@google/genai`, API Interactions, JSON con esquema generado desde Zod y un reintento.
+- **Riesgos:** en el nivel gratuito Google puede usar el contenido para mejorar sus productos (solo datos ficticios); los límites de uso no están publicados en la página consultada y cada trabajo puede disparar hasta 5 llamadas en paralelo.

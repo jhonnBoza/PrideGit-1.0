@@ -6,7 +6,7 @@ flowchart LR
   Web -- "registro y login" --> Auth[Supabase Auth]
   API -- "como el usuario (RLS)" --> DB[(Postgres + pgvector)]
   API --> Embed["Edge Function embed (gte-small)"]
-  API --> LLM["Claude (juez de duplicados)"]
+  API --> LLM["Gemini (juez de duplicados)"]
   DB -- Realtime --> Web
 ```
 

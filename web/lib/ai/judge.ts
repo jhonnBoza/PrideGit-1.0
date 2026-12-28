@@ -1,5 +1,5 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { GoogleGenAI } from "@google/genai";
+import { z } from "zod";
 import { verdict, type Verdict } from "../schemas";
 
 export type WorkText = { title: string; description?: string | null; author: string };
@@ -21,29 +21,26 @@ const describe = (w: WorkText) =>
   `Autor: ${w.author}\nTítulo: ${w.title}\nDetalle: ${w.description || "(sin detalle)"}`;
 
 export async function judge(newItem: WorkText, existing: WorkText): Promise<Verdict> {
-  const client = new Anthropic(); // lee ANTHROPIC_API_KEY, solo en el servidor
+  const client = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }); // solo en el servidor
   const request = () =>
-    client.messages.parse({
-      model: process.env.LLM_MODEL || "claude-haiku-5-5",
-      max_tokens: 2000,
-      system: SYSTEM,
-      messages: [
-        {
-          role: "user",
-          content: `TAREA NUEVA\n${describe(newItem)}\n\nTAREA EXISTENTE\n${describe(existing)}`,
-        },
-      ],
-      output_config: { effort: "low", format: zodOutputFormat(verdict) },
+    client.interactions.create({
+      model: process.env.LLM_MODEL || "gemini-3.5-flash-lite",
+      system_instruction: SYSTEM,
+      input: `TAREA NUEVA\n${describe(newItem)}\n\nTAREA EXISTENTE\n${describe(existing)}`,
+      response_format: {
+        type: "text",
+        mime_type: "application/json",
+        schema: z.toJSONSchema(verdict),
+      },
     });
 
-  // Un reintento si la salida no cumple el esquema o llega cortada.
+  // Un reintento si la salida no es JSON o no cumple el esquema.
   for (let attempt = 1; ; attempt++) {
+    const interaction = await request(); // los errores de la API no se reintentan aquí
     try {
-      const response = await request();
-      if (response.parsed_output) return response.parsed_output;
-      throw new Error(`Sin veredicto (stop_reason: ${response.stop_reason})`);
+      return verdict.parse(JSON.parse(interaction.output_text ?? ""));
     } catch (error) {
-      if (attempt === 2 || error instanceof Anthropic.APIError) throw error;
+      if (attempt === 2) throw error;
     }
   }
 }

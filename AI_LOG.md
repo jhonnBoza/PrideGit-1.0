@@ -33,3 +33,5 @@
 **Después:** Jhon creó el proyecto Supabase y pidió ingreso con Google y GitHub. La IA agregó los botones, una migración para el nombre del perfil y su prueba (10 pruebas pasan). Falta probar el ingreso social de verdad.
 
 **Configuración en la nube (28/12):** el inicio de sesión de la CLI con código falló (404) y Jhon usó un token de acceso. La IA enlazó el proyecto (un 502 temporal), aplicó las 2 migraciones, desplegó `embed` y completó las variables públicas. Probado: `embed` devuelve 384 dimensiones y `work_items` rechaza anónimos (401). Hallazgo sobre similitud en español: ver `DECISIONS.md` D17.
+
+**Cambio de proveedor (28/12):** Jhon no tenía API key de Anthropic y eligió Gemini. La IA revisó la documentación oficial y reescribió `lib/ai/judge.ts`. Compila y pasan las pruebas; **el juez aún no se ha ejecutado contra Gemini**.
