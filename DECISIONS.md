@@ -112,3 +112,43 @@ Prueba real del 28/12 contra "Arreglar el login" (muestra mínima, no es la eval
 ### D22. Se quita el ingreso con Google (reemplaza parte de D16)
 - **Elección de Jhon:** quedan GitHub y correo.
 - **Motivo:** Google pedía configurar otro proveedor, en modo de prueba no admite al evaluador y GitHub encaja con un equipo de desarrollo.
+
+## 2026-12-28: la app gira alrededor de proyectos
+
+### D23. Proyectos como centro, no commits
+- **Motivo:** Jhon probó la versión anterior y no le encontró sentido: ver commits ya se puede en GitHub. El valor está en explicar, recordar y avisar.
+- **Elección:** proyecto con nombre y categoría propios; dentro, resumen, tareas, historial, memoria y chat. Reemplaza el recorte D9 y la pantalla de commits.
+- **Riesgo:** más superficie que mantener y probar.
+
+### D24. Embeddings de Gemini en vez de `gte-small`
+Contra "Arreglar el login", 384 dimensiones (muestra mínima, no es la evaluación):
+
+| Texto | Relación | gte-small | gemini-embedding-2 |
+|---|---|---|---|
+| Corregir el inicio de sesión | duplicado | 0.828 | 0.760 |
+| Los usuarios no pueden entrar cuando vence el token | mismo problema | sin medir | 0.795 |
+| Configurar el pipeline de despliegue | ninguna | 0.816 | 0.626 |
+| Exportar reportes a PDF | ninguna | 0.775 | 0.625 |
+
+- **Elección:** `gemini-embedding-2`. `gemini-embedding-001` dio 0.901 al primer duplicado, pero solo 0.665 al segundo, que no comparte palabras: justo el caso que interesa.
+- **Umbral provisional: 0.70.** Se calibra con la evaluación.
+- Reemplaza D5, D11 y D17; ya no hace falta la Edge Function.
+- **Riesgo:** depende del límite gratuito de Gemini.
+
+### D25. El historial de GitHub va en su propia tabla (`activity`)
+- **Motivo:** un commit no es una tarea: no tiene responsable ni estado que mover. Además permite avisar "ya hay un PR abierto que hace esto".
+
+### D26. Lo simple va directo a Supabase; la API queda para IA y GitHub
+- **Motivo:** evita rutas que solo repetirían lo que RLS ya valida.
+- **Riesgo:** las reglas viven en SQL; por eso se prueban en `migration.test.ts`.
+
+### D27. Cualquiera del equipo puede mover y asignar tareas
+- Cambia D3: en un tablero compartido, bloquearlo estorba. No se puede cambiar el autor, asignar a otro equipo ni borrar lo ajeno (salvo el líder).
+
+### D28. La IA que resume se activa con un botón
+- **Motivo:** no gastar en cada visita. Los pendientes que saca de una reunión son propuestas: la persona decide cuáles se vuelven tareas.
+
+### D29. El permiso de GitHub vive solo en la pestaña
+- **Opciones:** guardarlo en la base para sincronizar solo, o en `sessionStorage`.
+- **Elección:** `sessionStorage`. El permiso `repo` también permite escribir y no conviene guardarlo.
+- **Riesgo:** hay que reconectar al cerrar la pestaña y la actualización es manual. Mejora futura: una GitHub App con permiso de solo lectura.

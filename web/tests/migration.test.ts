@@ -103,11 +103,62 @@ describe("migración inicial", () => {
     await expect(as(ANA, "select create_team('Otro')")).rejects.toThrow(/already_in_team/);
   });
 
-  it("match_work_items solo devuelve trabajos visibles", async () => {
+  it("search_memory solo devuelve lo del equipo", async () => {
     const vec = `[1${",0".repeat(383)}]`;
     await db.exec(`update work_items set embedding = '${vec}'`);
-    const call = `select title, similarity from match_work_items('${vec}', '${teamA}', gen_random_uuid())`;
-    expect((await as(LUIS, call)).rows).toEqual([{ title: "Arreglar login", similarity: 1 }]);
+    const call = `select kind, title, author, similarity from search_memory('${vec}')`;
+    expect((await as(LUIS, call)).rows).toEqual([
+      { kind: "task", title: "Arreglar login", author: "Ana", similarity: 1 },
+    ]);
     expect((await as(EVA, call)).rows).toHaveLength(0);
+  });
+
+  describe("proyectos", () => {
+    let project: string;
+
+    beforeAll(async () => {
+      const { rows } = await as(ANA, `insert into projects (team_id, created_by, name, repo)
+        values ('${teamA}', '${ANA}', 'Tienda', 'ana/tienda') returning id`);
+      project = rows[0].id as string;
+    });
+
+    it("otro equipo no lo ve ni puede colgarle tareas", async () => {
+      expect((await as(LUIS, "select name from projects")).rows).toHaveLength(1);
+      expect((await as(EVA, "select name from projects")).rows).toHaveLength(0);
+      const teamB = (await as(EVA, "select id from teams")).rows[0].id;
+      await expect(
+        as(EVA, `insert into work_items (team_id, author_id, title, project_id)
+                 values ('${teamB}', '${EVA}', 'colado', '${project}')`),
+      ).rejects.toThrow(/row-level security/);
+    });
+
+    it("un compañero puede mover y asignarse una tarea, pero no cambiar su autor", async () => {
+      const moved = await as(LUIS, `update work_items set status = 'done', assignee_id = '${LUIS}'
+        where title = 'Arreglar login' returning id`);
+      expect(moved.rows).toHaveLength(1);
+      await expect(as(LUIS, `update work_items set author_id = '${LUIS}'`)).rejects.toThrow(
+        /permission denied/,
+      );
+    });
+
+    it("no se puede asignar una tarea a alguien de otro equipo", async () => {
+      await expect(as(ANA, `update work_items set assignee_id = '${EVA}'`)).rejects.toThrow(
+        /row-level security/,
+      );
+      await expect(
+        as(ANA, `insert into work_items (team_id, author_id, title, assignee_id)
+                 values ('${teamA}', '${ANA}', 'ajena', '${EVA}')`),
+      ).rejects.toThrow(/row-level security/);
+    });
+
+    it("solo quien lo creó o el líder borra el proyecto", async () => {
+      expect((await as(LUIS, "delete from projects returning id")).rows).toHaveLength(0);
+      expect((await as(ANA, "delete from projects returning id")).rows).toHaveLength(1);
+    });
+  });
+
+  it("al salir del equipo se pierde el acceso", async () => {
+    await as(LUIS, "select leave_team()");
+    expect((await as(LUIS, "select title from work_items")).rows).toHaveLength(0);
   });
 });

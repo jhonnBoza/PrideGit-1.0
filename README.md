@@ -1,17 +1,22 @@
 # Contexto
 
-Detecta cuando dos personas del equipo hacen algo parecido y explica por qué.
+Junta en un solo lugar lo que pasa en cada proyecto, lo explica en lenguaje sencillo y avisa cuando alguien está por repetir trabajo.
 
-**Estado:** autenticación, tablero "Hoy", detección de duplicados y alertas implementados. **La carga de datos probó la API completa con Supabase y Gemini reales.** También analiza commits de GitHub y tiene una app móvil ([mobile/](mobile/README.md)). No incluye resumen, chat ni notas de reunión.
+- **Proyectos** con tu propio nombre y categoría (trabajo, estudios...), con o sin repositorio de GitHub, también privado.
+- **Resumen** de qué es, en qué va y qué sigue, sin leer código.
+- **Tareas** en tablero, con responsable, fecha y comentarios.
+- **Alertas** si una tarea se parece a lo que hace otra persona o a algo que ya está en GitHub, con el porqué.
+- **Decisiones y notas de reunión:** la IA extrae acuerdos, pendientes y dudas abiertas.
+- **Preguntar** al equipo o a un proyecto; responde con sus fuentes o dice que no sabe.
+- **Qué me perdí**, equipo, perfil y una [app móvil](mobile/README.md) sencilla.
 
 ## Ejecutar
 
 1. Crea un proyecto en [Supabase](https://supabase.com/dashboard).
 2. **SQL Editor:** pega y ejecuta, en orden, los archivos de `supabase/migrations/`.
-3. **Edge Functions → Deploy a new function → Via editor:** nombre `embed`, pega `supabase/functions/embed/index.ts` y despliega.
-4. **Authentication → Sign In / Providers → Email:** desactiva "Confirm email" (solo para la demo).
-5. Copia `web/.env.example` como `web/.env.local` y completa la URL, la *publishable key*, `GEMINI_API_KEY` (gratis en [Google AI Studio](https://aistudio.google.com/apikey)) y `SEED_PASSWORD`.
-6. Levanta la app:
+3. **Authentication → Sign In / Providers → Email:** desactiva "Confirm email" (solo para la demo).
+4. Copia `web/.env.example` como `web/.env.local` y completa la URL, la *publishable key*, `GEMINI_API_KEY` (gratis en [Google AI Studio](https://aistudio.google.com/apikey)) y `SEED_PASSWORD`.
+5. Levanta la app:
 
 ```powershell
 cd web
@@ -19,14 +24,14 @@ npm install
 npm run dev
 ```
 
-7. En otra terminal, carga los datos de ejemplo (ficticios):
+6. En otra terminal, carga los datos de ejemplo (ficticios):
 
 ```powershell
 cd web
 npm run seed
 ```
 
-Abre http://localhost:3000 y entra con `ana@example.org` y tu `SEED_PASSWORD`.
+Abre http://localhost:3000 y entra con `ana@example.org` y tu `SEED_PASSWORD`. Con tu propia cuenta, **Proyectos → Cargar un proyecto de ejemplo** muestra todo sin conectar nada.
 
 ## Ingreso con GitHub
 
@@ -36,11 +41,24 @@ En Supabase, **Authentication → Sign In / Providers**, el proveedor **GitHub**
 
 En **Authentication → URL Configuration**: *Site URL* `http://localhost:3000` y *Redirect URL* `http://localhost:3000/**` (al desplegar, agrega también la URL de Vercel).
 
+Para repos privados se pide el permiso `repo` de GitHub, que también permite escribir: es el único de OAuth que alcanza repos privados. La app solo lee, y no guarda ese permiso en la base de datos. Si alguien entró con correo y quiere vincular GitHub, activa **Allow manual linking** en Supabase.
+
+## Privacidad
+
+El título y detalle de tareas, notas, decisiones, historial y README se envían a Gemini. En el plan gratuito, Google puede usar ese contenido: no agregues repos con información confidencial. El código fuente no se lee.
+
 ## Pruebas
 
 ```powershell
 cd web
 npm test
+```
+
+Prueba de punta a punta con Supabase, GitHub y Gemini reales (app corriendo y seed cargado; borra los proyectos que crea):
+
+```powershell
+cd web
+npm run smoke
 ```
 
 Más detalle: [arquitectura](docs/architecture.md), [API](docs/api.md), [decisiones](DECISIONS.md), [uso de IA](AI_LOG.md).

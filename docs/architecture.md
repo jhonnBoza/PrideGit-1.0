@@ -3,34 +3,61 @@
 ```mermaid
 flowchart LR
   Web[Web Next.js] -- "JWT de Supabase" --> API["API /api (Next.js)"]
+  Movil[Móvil Flutter] -- "JWT de Supabase" --> API
+  Web -- "lecturas y cambios simples (RLS)" --> DB
   Web -- "registro y login" --> Auth[Supabase Auth]
+  Movil -- login --> Auth
   API -- "como el usuario (RLS)" --> DB[(Postgres + pgvector)]
-  API --> Embed["Edge Function embed (gte-small)"]
-  API --> LLM["Gemini (juez de duplicados)"]
+  API -- "historial y README" --> GH[GitHub REST]
+  API -- "embeddings y textos" --> LLM[Gemini]
   DB -- Realtime --> Web
 ```
 
-## Detección de duplicados
+**Regla:** si interviene la IA o GitHub, pasa por la API. Guardar un perfil o una decisión va directo a Supabase, protegido por RLS.
+
+## La memoria del equipo
+
+Todo gira alrededor del **proyecto**. Cuatro tablas guardan lo que pasó, cada una con su vector:
+
+| Tabla | Qué guarda | De dónde sale |
+|---|---|---|
+| `work_items` | Tareas | Las personas |
+| `activity` | Commits, pull requests e issues | GitHub |
+| `decisions` | Qué se decidió y por qué | Las personas o las notas |
+| `meeting_notes` | Notas y lo que la IA extrajo | Las personas |
+
+La función SQL `search_memory` busca por significado en las cuatro a la vez. La usan las alertas y el chat.
+
+## Detección de trabajo repetido
 
 ```mermaid
 sequenceDiagram
   participant U as Persona
   participant A as POST /api/work-items
   participant D as Postgres
-  participant E as embed
-  participant J as Juez (LLM)
-  U->>A: "Corregir el inicio de sesión"
-  A->>D: guarda el trabajo
-  A->>E: texto
-  E-->>A: vector de 384 números
-  A->>D: match_work_items (mismo equipo, 30 días, top 5)
-  D-->>A: candidatos con similitud
-  A->>J: solo candidatos de otras personas sobre el umbral
-  J-->>A: nivel, razón y sugerencia (JSON validado)
+  participant G as Gemini
+  U->>A: "Corregir que el login se cierra solo"
+  A->>D: guarda la tarea
+  A->>G: texto
+  G-->>A: vector de 384 números
+  A->>D: search_memory
+  D-->>A: lo más parecido, con su similitud
+  Note over A: quedan máx. 4: de otra persona,<br/>vigentes, de 60 días, sobre el umbral
+  A->>G: juez: ¿buscan el mismo resultado?
+  G-->>A: nivel, razón y sugerencia (JSON validado)
   A->>D: alerta si es duplicate o partial
-  A-->>U: "Sin duplicados" o aviso
+  A-->>U: aviso o "nadie más hace algo parecido"
 ```
 
-**Por qué dos pasos:** el embedding filtra candidatos sin costo por comparación; el LLM solo mira esos pocos, reduce falsas alarmas y explica el aviso.
+**Por qué dos pasos:** el vector filtra candidatos rápido y barato; el juez solo mira esos pocos, reduce falsas alarmas y explica.
 
-Si la IA falla, el trabajo queda guardado y la pantalla dice que no se pudo revisar.
+## Chat
+
+1. Busca lo más parecido a la pregunta y suma lo más reciente (sirve para "¿en qué está Luis?").
+2. Numera esas fuentes y pide a Gemini responder solo con ellas e indicar cuáles usó.
+3. La pantalla muestra esas fuentes. Si no alcanzan: "No encontré información sobre eso".
+
+## Si algo falla
+
+- **IA:** la tarea, la nota o el historial ya están guardados; se avisa que no se pudo revisar. Los vectores pendientes se calculan en la siguiente búsqueda.
+- **GitHub:** se muestra la causa (repo privado sin conexión, permiso vencido o límite de consultas).

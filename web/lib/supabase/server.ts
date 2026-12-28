@@ -1,8 +1,16 @@
-import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { supabaseKey, supabaseUrl } from "./config";
 
+export type Profile = {
+  id: string;
+  team_id: string;
+  display_name: string;
+  github_username: string | null;
+  last_seen_at: string;
+};
+
 type Auth =
-  | { ok: true; supabase: SupabaseClient; user: User; teamId: string }
+  | { ok: true; supabase: SupabaseClient; profile: Profile }
   | { ok: false; response: Response };
 
 const fail = (status: number, error: string): Auth => ({
@@ -24,13 +32,13 @@ export async function authenticate(request: Request): Promise<Auth> {
   const { data, error } = await supabase.auth.getUser(token);
   if (error || !data.user) return fail(401, "Sesión inválida o vencida.");
 
-  const profile = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("team_id")
+    .select("id, team_id, display_name, github_username, last_seen_at")
     .eq("id", data.user.id)
     .single();
-  if (profile.error) return fail(500, "No se pudo leer tu perfil.");
-  if (!profile.data.team_id) return fail(403, "Todavía no perteneces a un equipo.");
+  if (profileError) return fail(500, "No se pudo leer tu perfil.");
+  if (!profile.team_id) return fail(403, "Todavía no perteneces a un equipo.");
 
-  return { ok: true, supabase, user: data.user, teamId: profile.data.team_id };
+  return { ok: true, supabase, profile };
 }

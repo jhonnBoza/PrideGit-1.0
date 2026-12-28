@@ -1,15 +1,22 @@
 # API
 
-Todas requieren `Authorization: Bearer <JWT de Supabase>`. Errores: `{ "error": "mensaje" }` con 400, 401, 403 (sin equipo), 404 o 500.
+Todas requieren `Authorization: Bearer <JWT de Supabase>`. Errores: `{ "error": "mensaje" }` con 400, 401, 403 (sin equipo), 404, 429 (límite de Gemini o GitHub), 500 o 502.
 
 | Método y ruta | Cuerpo / parámetros | Respuesta |
 |---|---|---|
-| `GET /api/work-items` | `?status=&author=&since=` | `{ items: [{ id, title, description, status, created_at, author_id, author: { display_name } }] }` |
-| `POST /api/work-items` | `{ title, description? }` | 201 `{ item, alerts, checked }`. `checked: false` = guardado sin revisar |
-| `PATCH /api/work-items/:id` | `{ status: "active" \| "done" \| "dropped" }` | `{ id, status }` (solo tus trabajos) |
+| `GET /api/work-items` | `?status=&author=&since=` | `{ items: [{ id, title, description, status, due_date, project_id, author, assignee, ... }] }` |
+| `POST /api/work-items` | `{ title, description?, project_id?, assignee_id?, due_date?, status? }` | 201 `{ item, alerts, checked }`. `checked: false` = guardado sin revisar |
+| `PATCH /api/work-items/:id` | `{ status: "todo" \| "active" \| "done" \| "dropped" }` | `{ id, status }` |
 | `GET /api/alerts` | | `{ alerts: [{ id, similarity, overlap_level, reason, suggestion, status, created_at, item, related }] }` |
 | `PATCH /api/alerts/:id` | `{ status: "seen" \| "dismissed" \| "confirmed" }` | `{ id, status }` |
-| `GET /api/github/commits` | `?repo=dueño/nombre` y opcional `&sha=`. Header opcional `x-github-token` | `{ repo, commits }` o `{ commit }` con archivos |
-| `POST /api/github/import` | `{ repo, sha }` | `{ skipped, alerts, checked }` |
+| `POST /api/chat` | `{ question, project_id?, history? }` | `{ answer, sources: [{ id, kind, title, url, project_id, author, happened_at }] }` |
+| `GET /api/digest` | `?days=1..90`; sin eso, desde `last_seen_at` | `{ since, count, digest }`. `digest: null` = sin novedades |
+| `POST /api/meeting-notes` | `{ title, content, project_id? }` | 201 `{ id, extracted }`. `extracted: null` = guardada sin extraer |
+| `POST /api/projects/:id/summary` | | `{ summary, summary_at }` |
+| `POST /api/projects/:id/sync` | Header opcional `x-github-token` | `{ count }` |
+| `GET /api/github/repos` | Header `x-github-token` | `{ repos: [{ name, description, private, pushed_at }] }` |
+| `POST /api/demo` | | 201 `{ id }`: crea el proyecto ficticio |
 
-El móvil usa `GET/POST /api/work-items`, `GET /api/alerts`, `PATCH /api/alerts/:id` y el login de Supabase.
+En una alerta, `related` tiene la misma forma si es una tarea o algo de GitHub; en ese caso trae además `kind`, `external_url` y `external_author`.
+
+**El móvil usa:** `GET/POST /api/work-items`, `GET /api/alerts`, `PATCH /api/alerts/:id`, `POST /api/chat` y el login de Supabase.

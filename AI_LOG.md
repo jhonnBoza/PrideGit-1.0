@@ -51,3 +51,9 @@ Los tres coinciden con lo esperado. La primera llamada fue lenta; no se investig
 **Repositorio (28/12):** Jhon pidió ver commits, también de repos privados. La IA agregó la pantalla, las rutas, una migración y 3 pruebas. Falta probar la importación con sesión y el acceso privado.
 
 **Móvil (28/12):** Jhon pidió una app móvil sencilla. La IA generó el proyecto Flutter; `flutter analyze` sin problemas.
+
+**Rediseño por proyectos (28/12):** Jhon probó la app, dijo que no la entendía y que una lista de commits no le servía; pidió repos con nombre y categoría propios, historial, consultas y perfil. Dejó a la IA decidir el resto de funciones. La IA diseñó y escribió la migración, las rutas y las pantallas.
+- **Corregido durante el trabajo:** al crear una tarea se podía asignar a alguien de otro equipo, y la búsqueda omitía las tareas de quien había salido. Lo encontró la IA al releer su propia migración, antes de aplicarla; el primero quedó cubierto por una prueba.
+- **Pruebas:** 22 automáticas pasan. `npm run smoke` contra los servicios reales: 10 de 11 pasos a la primera. Falló la segunda sincronización seguida con GitHub por el límite de 60 consultas por hora sin conexión.
+- **Revisado en pantalla con sesión:** inicio, proyectos, resumen, tareas, historial, decisiones, alertas, equipo, perfil y detalle de tarea.
+- **Sin probar:** repos privados (requiere que Jhon acepte el permiso en GitHub) y vincular GitHub a una cuenta de correo.

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { finishGithub } from "@/lib/github-connection";
 import { getSupabase } from "@/lib/supabase/browser";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
@@ -18,7 +19,7 @@ export default function LoginPage() {
     getSupabase()
       .auth.getSession()
       .then(({ data }) => {
-        if (data.session) router.replace("/");
+        if (data.session) router.replace(finishGithub(data.session.provider_token));
         else if (failure) setMessage(failure);
       });
   }, [router]);
@@ -65,7 +66,7 @@ export default function LoginPage() {
   return (
     <main className="mx-auto w-full max-w-sm px-4 py-16">
       <h1 className="text-2xl font-semibold">Contexto</h1>
-      <p className="mt-1 text-sm opacity-70">Que tu equipo no haga dos veces lo mismo.</p>
+      <p className="mt-1 text-sm opacity-70">Entiende tus proyectos, recuerda lo que se decidió y no repitas trabajo.</p>
 
       <div className="mt-8 flex flex-col gap-2">
         <button type="button" onClick={() => signInWithGithub()} className="button">

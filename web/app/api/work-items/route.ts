@@ -2,8 +2,9 @@ import { newWorkItem } from "@/lib/schemas";
 import { checkItem } from "@/lib/similarity/check-item";
 import { authenticate } from "@/lib/supabase/server";
 
-const COLUMNS =
-  "id, title, description, status, source, external_url, external_author, created_at, author_id, author:profiles(display_name)";
+const COLUMNS = `id, title, description, status, due_date, created_at, project_id, author_id, assignee_id,
+  author:profiles!work_items_author_id_fkey(display_name),
+  assignee:profiles!work_items_assignee_id_fkey(display_name)`;
 
 export async function GET(request: Request) {
   const auth = await authenticate(request);
@@ -13,6 +14,7 @@ export async function GET(request: Request) {
   let query = auth.supabase
     .from("work_items")
     .select(COLUMNS)
+    .neq("source", "github")
     .order("created_at", { ascending: false })
     .limit(100);
 
@@ -31,23 +33,23 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const auth = await authenticate(request);
   if (!auth.ok) return auth.response;
-  const { supabase, user, teamId } = auth;
+  const { supabase, profile } = auth;
 
   const body = newWorkItem.safeParse(await request.json().catch(() => null));
   if (!body.success) {
-    return Response.json({ error: "Escribe entre 3 y 140 caracteres." }, { status: 400 });
+    return Response.json({ error: "Escribe un título de entre 3 y 140 caracteres." }, { status: 400 });
   }
 
-  // Guardar primero: si la IA falla, el trabajo no se pierde.
+  // Guardar primero: si la IA falla, la tarea no se pierde.
   const { data: item, error } = await supabase
     .from("work_items")
-    .insert({ ...body.data, team_id: teamId, author_id: user.id })
+    .insert({ ...body.data, team_id: profile.team_id, author_id: profile.id })
     .select(COLUMNS)
     .single();
   if (error) return Response.json({ error: "No se pudo guardar." }, { status: 500 });
 
   try {
-    const alerts = await checkItem(supabase, teamId, item);
+    const alerts = await checkItem(supabase, profile, item);
     return Response.json({ item, alerts, checked: true }, { status: 201 });
   } catch (cause) {
     console.error("Falló la detección de duplicados", cause);

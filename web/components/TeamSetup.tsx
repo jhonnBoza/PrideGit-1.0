@@ -22,7 +22,11 @@ export function TeamSetup({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex max-w-md flex-col gap-6">
+      <div>
+        <h1 className="text-2xl font-bold">Empecemos por tu equipo</h1>
+        <p className="mt-1 text-sm opacity-70">Los proyectos se comparten dentro de un equipo. Si trabajas por tu cuenta, crea uno igual.</p>
+      </div>
       <form onSubmit={(e) => call(e, "create_team")} className="flex flex-col gap-2">
         <label className="text-sm">
           Crea tu equipo

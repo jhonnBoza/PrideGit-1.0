@@ -2,31 +2,48 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { forgetGithub } from "@/lib/github-connection";
 import { getSupabase } from "@/lib/supabase/browser";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { forgetGithub } from "@/lib/github-connection";
+import type { Member } from "@/lib/types";
 import { TeamSetup } from "./TeamSetup";
+import { Avatar, Loading } from "./ui";
 
-export type Session = { userId: string; team: { name: string; join_code: string } };
+export type Session = {
+  me: Member;
+  team: { id: string; name: string; join_code: string };
+  members: Member[];
+  newAlerts: number;
+  reload: () => Promise<void>;
+};
 
-type State =
-  | { status: "loading" }
-  | { status: "error" }
-  | { status: "no-team" }
-  | ({ status: "ready" } & Session);
+const SessionContext = createContext<Session | null>(null);
+
+// Datos de la persona y su equipo, disponibles en cualquier pantalla interna.
+export function useSession(): Session {
+  const session = useContext(SessionContext);
+  if (!session) throw new Error("useSession fuera de AppShell");
+  return session;
+}
 
 const links = [
-  { href: "/", label: "Hoy" },
-  { href: "/repo", label: "Repositorio" },
+  { href: "/", label: "Inicio" },
+  { href: "/projects", label: "Proyectos" },
+  { href: "/ask", label: "Preguntar" },
   { href: "/alerts", label: "Alertas" },
+  { href: "/team", label: "Equipo" },
+  { href: "/profile", label: "Mi perfil" },
 ];
 
-// Cabecera y control de acceso comunes: sin sesión va a /login, sin equipo lo pide.
-export function AppShell({ children }: { children: (session: Session) => ReactNode }) {
+type State = { status: "loading" | "error" | "no-team" } | { status: "ready"; data: Omit<Session, "newAlerts" | "reload"> };
+
+// Navegación y control de acceso: sin sesión va a /login, sin equipo lo pide.
+export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [state, setState] = useState<State>({ status: "loading" });
+  const [newAlerts, setNewAlerts] = useState(0);
 
   const load = useCallback(async () => {
     if (!isSupabaseConfigured) return router.replace("/login");
@@ -35,14 +52,18 @@ export function AppShell({ children }: { children: (session: Session) => ReactNo
     if (!data.session) return router.replace("/login");
 
     // RLS solo deja ver el equipo propio, así que basta con pedir "el" equipo.
-    const { data: team, error } = await supabase
-      .from("teams")
-      .select("name, join_code")
-      .maybeSingle();
-
-    if (error) setState({ status: "error" });
-    else if (!team) setState({ status: "no-team" });
-    else setState({ status: "ready", team, userId: data.session.user.id });
+    const [team, members] = await Promise.all([
+      supabase.from("teams").select("id, name, join_code").maybeSingle(),
+      supabase
+        .from("profiles")
+        .select("id, display_name, role, title, bio, skills, github_username, avatar_url, last_seen_at")
+        .order("display_name"),
+    ]);
+    if (team.error || members.error) return setState({ status: "error" });
+    if (!team.data) return setState({ status: "no-team" });
+    const me = (members.data as Member[]).find((m) => m.id === data.session!.user.id);
+    if (!me) return setState({ status: "error" });
+    setState({ status: "ready", data: { me, team: team.data, members: members.data as Member[] } });
   }, [router]);
 
   useEffect(() => {
@@ -50,35 +71,78 @@ export function AppShell({ children }: { children: (session: Session) => ReactNo
     void load();
   }, [load]);
 
+  const ready = state.status === "ready";
+  useEffect(() => {
+    if (!ready) return;
+    const supabase = getSupabase();
+    const count = async () => {
+      const result = await supabase.from("alerts").select("id", { count: "exact", head: true }).eq("status", "new");
+      setNewAlerts(result.count ?? 0);
+    };
+    void count();
+    // Realtime: el contador se actualiza sin recargar la página.
+    const channel = supabase
+      .channel("alerts-count")
+      .on("postgres_changes", { event: "*", schema: "public", table: "alerts" }, () => void count())
+      .subscribe();
+    return () => void supabase.removeChannel(channel);
+  }, [ready]);
+
   async function signOut() {
     forgetGithub();
     await getSupabase().auth.signOut();
     router.replace("/login");
   }
 
-  return (
-    <main className="mx-auto w-full max-w-2xl px-4 py-8">
-      <header className="mb-8 flex flex-wrap items-center justify-between gap-3 border-b border-foreground/10 pb-4">
-        <span className="text-xl font-bold text-accent">Contexto</span>
-        <nav className="flex gap-1">
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              aria-current={pathname === link.href ? "page" : undefined}
-              className="rounded-full px-3 py-1 text-sm opacity-70 hover:opacity-100 aria-[current=page]:bg-accent aria-[current=page]:text-white aria-[current=page]:opacity-100"
-            >
-              {link.label}
-            </Link>
-          ))}
-        </nav>
-        <button onClick={signOut} className="text-sm underline">Salir</button>
-      </header>
+  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
-      {state.status === "loading" && <p className="opacity-70">Cargando…</p>}
-      {state.status === "error" && <p>No se pudo cargar tu equipo. Recarga la página.</p>}
-      {state.status === "no-team" && <TeamSetup onDone={load} />}
-      {state.status === "ready" && children(state)}
-    </main>
+  return (
+    <div className="min-h-screen md:grid md:grid-cols-[14rem_1fr]">
+      <aside className="border-b border-foreground/10 bg-foreground/[0.03] p-4 md:sticky md:top-0 md:flex md:h-screen md:flex-col md:border-r md:border-b-0">
+        <div className="flex items-center justify-between md:mb-6 md:block">
+          <p className="text-xl font-bold text-accent">Contexto</p>
+          {ready && <p className="truncate text-xs opacity-60">{state.data.team.name}</p>}
+        </div>
+        {ready && (
+          <nav className="mt-3 flex gap-1 overflow-x-auto md:mt-0 md:flex-col">
+            {links.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={isActive(link.href) ? "page" : undefined}
+                className="flex items-center justify-between gap-2 rounded-md px-3 py-2 text-sm whitespace-nowrap hover:bg-foreground/10 aria-[current=page]:bg-accent aria-[current=page]:text-white"
+              >
+                {link.label}
+                {link.href === "/alerts" && newAlerts > 0 && (
+                  <span aria-label={`${newAlerts} nuevas`} className="rounded-full bg-red-600 px-1.5 text-xs font-semibold text-white">
+                    {newAlerts}
+                  </span>
+                )}
+              </Link>
+            ))}
+          </nav>
+        )}
+        <div className="mt-3 flex items-center gap-2 text-sm md:mt-auto">
+          {ready && (
+            <>
+              <Avatar name={state.data.me.display_name} url={state.data.me.avatar_url} size={28} />
+              <span className="min-w-0 flex-1 truncate">{state.data.me.display_name}</span>
+            </>
+          )}
+          <button onClick={signOut} className="underline opacity-70 hover:opacity-100">Salir</button>
+        </div>
+      </aside>
+
+      <main className="mx-auto w-full max-w-5xl px-4 py-6 md:px-8 md:py-8">
+        {state.status === "loading" && <Loading />}
+        {state.status === "error" && <p>No se pudo cargar tu equipo. Recarga la página.</p>}
+        {state.status === "no-team" && <TeamSetup onDone={load} />}
+        {ready && (
+          <SessionContext.Provider value={{ ...state.data, newAlerts, reload: load }}>
+            {children}
+          </SessionContext.Provider>
+        )}
+      </main>
+    </div>
   );
 }
