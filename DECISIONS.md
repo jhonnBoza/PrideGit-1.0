@@ -96,3 +96,10 @@ Prueba real del 28/12 contra "Arreglar el login" (muestra mínima, no es la eval
 - **Elección de Jhon:** Gemini, porque la demo es de un día y sin producción masiva.
 - **Cómo:** SDK `@google/genai`, API Interactions, JSON con esquema generado desde Zod y un reintento.
 - **Riesgos:** en el nivel gratuito Google puede usar el contenido para mejorar sus productos (solo datos ficticios); los límites de uso no están publicados en la página consultada y cada trabajo puede disparar hasta 5 llamadas en paralelo.
+
+### D20. Repositorio de GitHub (pedido de Jhon)
+- Lista commits y los analiza con el mismo detector. Se importa de uno en uno: hay avance visible y no se excede el tiempo de una función.
+- **Privados:** OAuth de GitHub con permiso `repo`. **Riesgo:** ese permiso también permite escribir, aunque la app solo lee. El token se guarda solo en la pestaña (`sessionStorage`), no en la base.
+- **Alternativa para después:** GitHub App con permiso de solo lectura.
+- Límite de 10 commits y 3 candidatos por commit para cuidar el nivel gratuito. Sin webhook ni sincronización automática.
+- **Riesgo:** quien registra trabajos a mano y además hace commits cuenta como dos personas.

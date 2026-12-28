@@ -5,7 +5,7 @@ import { AppShell } from "@/components/AppShell";
 import { api } from "@/lib/api";
 import { getSupabase } from "@/lib/supabase/browser";
 
-type Item = { title: string; author: { display_name: string } | null };
+type Item = { title: string; external_author: string | null; author: { display_name: string } | null };
 
 type Alert = {
   id: string;
@@ -79,7 +79,7 @@ function AlertList() {
             <div className="my-3 grid gap-2 sm:grid-cols-2">
               {[alert.item, alert.related].map((item, index) => (
                 <div key={index} className="rounded-md bg-foreground/5 p-3">
-                  <p className="text-xs opacity-60">{item.author?.display_name}</p>
+                  <p className="text-xs opacity-60">{item.external_author ?? item.author?.display_name}</p>
                   <p>{item.title}</p>
                 </div>
               ))}

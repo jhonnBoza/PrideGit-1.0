@@ -1,6 +1,6 @@
 import { authenticate } from "@/lib/supabase/server";
 
-const ITEM = "id, title, status, author:profiles(display_name)";
+const ITEM = "id, title, status, external_url, external_author, author:profiles(display_name)";
 
 export async function GET(request: Request) {
   const auth = await authenticate(request);

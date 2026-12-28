@@ -11,6 +11,7 @@ type Item = {
   status: "active" | "done" | "dropped";
   author_id: string;
   author: { display_name: string } | null;
+  external_author: string | null;
 };
 
 const statusLabel = { active: "En curso", done: "Hecho", dropped: "Descartado" };
@@ -110,12 +111,12 @@ function Board({ session }: { session: Session }) {
               aria-hidden
               className="flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-sm"
             >
-              {item.author?.display_name.charAt(0).toUpperCase()}
+              {(item.external_author ?? item.author?.display_name)?.charAt(0).toUpperCase()}
             </span>
             <div className="min-w-0 flex-1">
               <p className={item.status === "active" ? "" : "line-through opacity-60"}>{item.title}</p>
               <p className="text-xs opacity-60">
-                {item.author?.display_name} · {statusLabel[item.status]}
+                {item.external_author ? `${item.external_author} · commit` : item.author?.display_name} · {statusLabel[item.status]}
               </p>
             </div>
             {item.author_id === session.userId && item.status === "active" && (

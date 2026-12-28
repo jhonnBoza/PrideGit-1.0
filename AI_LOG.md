@@ -47,3 +47,5 @@
 Los tres coinciden con lo esperado. La primera llamada fue lenta; no se investigó la causa.
 
 **Flujo completo por API (28/12, `npm run seed`):** 3 cuentas ficticias y 6 trabajos con Supabase y Gemini reales. Se creó 1 alerta, la esperada (inicio de sesión duplicado), y ninguna en los otros 5. Cada `POST /api/work-items` tardó entre 4.6 y 17.6 s. Falta revisar las pantallas con sesión iniciada.
+
+**Repositorio (28/12):** Jhon pidió ver commits, también de repos privados. La IA agregó la pantalla, las rutas, una migración y 3 pruebas. Falta probar la importación con sesión y el acceso privado.

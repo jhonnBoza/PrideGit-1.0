@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { getSupabase } from "@/lib/supabase/browser";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { forgetGithub } from "@/lib/github-connection";
 import { TeamSetup } from "./TeamSetup";
 
 export type Session = { userId: string; team: { name: string; join_code: string } };
@@ -17,6 +18,7 @@ type State =
 
 const links = [
   { href: "/", label: "Hoy" },
+  { href: "/repo", label: "Repositorio" },
   { href: "/alerts", label: "Alertas" },
 ];
 
@@ -49,20 +51,22 @@ export function AppShell({ children }: { children: (session: Session) => ReactNo
   }, [load]);
 
   async function signOut() {
+    forgetGithub();
     await getSupabase().auth.signOut();
     router.replace("/login");
   }
 
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-8">
-      <header className="mb-8 flex items-center justify-between gap-4">
-        <nav className="flex gap-4">
+      <header className="mb-8 flex flex-wrap items-center justify-between gap-3 border-b border-foreground/10 pb-4">
+        <span className="text-xl font-bold text-accent">Contexto</span>
+        <nav className="flex gap-1">
           {links.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               aria-current={pathname === link.href ? "page" : undefined}
-              className="opacity-60 aria-[current=page]:font-semibold aria-[current=page]:opacity-100"
+              className="rounded-full px-3 py-1 text-sm opacity-70 hover:opacity-100 aria-[current=page]:bg-accent aria-[current=page]:text-white aria-[current=page]:opacity-100"
             >
               {link.label}
             </Link>
