@@ -74,3 +74,19 @@ Formato: opciones, elección, motivo y riesgo.
 - **Pedido por Jhon.** Flujo PKCE de Supabase Auth.
 - Se conserva correo y contraseña: lo usa el seed y permite evaluar sin cuenta de Google o GitHub.
 - **Riesgo:** cada proveedor exige su app OAuth y una lista de URLs de redirección.
+
+### D17. Hallazgo: `gte-small` separa mal los textos en español
+Prueba real del 28/12 contra "Arreglar el login" (muestra mínima, no es la evaluación):
+
+| Texto comparado | Relación | Similitud |
+|---|---|---|
+| Corregir el inicio de sesion | duplicado | 0.828 |
+| Configurar el pipeline de despliegue | ninguna | 0.816 |
+| Exportar reportes a PDF | ninguna | 0.775 |
+
+- **Consecuencia:** con umbral 0.75 pasan los tres al juez; quien decide de verdad es el LLM (máximo 5 candidatos por trabajo).
+- **Riesgo:** con muchos trabajos, un duplicado real podría quedar fuera del top 5.
+- **Pendiente:** medir con la evaluación y decidir entre subir el umbral, ampliar el top K o usar un modelo multilingüe.
+
+### D18. La función `embed` acepta la clave pública
+- No exige sesión de usuario. **Riesgo:** cualquiera con la clave pública podría consumir cómputo del proyecto.
