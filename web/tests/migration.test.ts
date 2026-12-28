@@ -1,14 +1,15 @@
 // Aplica la migración real en un Postgres en memoria (PGlite) y comprueba
 // que un equipo no pueda ver ni tocar los datos de otro.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { vector } from "@electric-sql/pglite-pgvector";
 import { beforeAll, describe, expect, it } from "vitest";
 
-const migration = readFileSync(
-  new URL("../../supabase/migrations/20261224000000_init.sql", import.meta.url),
-  "utf8",
-);
+const folder = new URL("../../supabase/migrations/", import.meta.url);
+const migration = readdirSync(folder)
+  .sort()
+  .map((file) => readFileSync(new URL(file, folder), "utf8"))
+  .join("\n");
 
 // Lo mínimo que Supabase ya trae y la migración necesita.
 const supabaseStub = `
@@ -65,6 +66,18 @@ describe("migración inicial", () => {
     expect(rows).toEqual([
       { display_name: "Ana", role: "lead" },
       { display_name: "Luis", role: "dev" },
+    ]);
+  });
+
+  it("toma el nombre que envían Google o GitHub", async () => {
+    const id = "00000000-0000-0000-0000-00000000000d";
+    await db.query("insert into auth.users values ($1, $2, $3)", [
+      id,
+      "octo@example.com",
+      { full_name: "Octo Gato" },
+    ]);
+    expect((await as(id, "select display_name from profiles")).rows).toEqual([
+      { display_name: "Octo Gato" },
     ]);
   });
 

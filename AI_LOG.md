@@ -29,3 +29,5 @@
 **No probado:** embeddings, Claude, Realtime, las pantallas con datos y el seed (aún no hay proyecto Supabase configurado).
 
 **Corregido a mano por Jhon:** nada todavía.
+
+**Después:** Jhon creó el proyecto Supabase y pidió ingreso con Google y GitHub. La IA agregó los botones, una migración para el nombre del perfil y su prueba (10 pruebas pasan). Falta probar el ingreso social de verdad.

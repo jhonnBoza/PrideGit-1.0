@@ -67,3 +67,10 @@ Formato: opciones, elección, motivo y riesgo.
 - Eran opcionales en el plan y no estaban en el modelo de datos.
 ## Pendiente
 - Umbral de similitud (se calibra con la evaluación; no se asume 0.75).
+
+## 2026-12-28: ingreso social
+
+### D16. Google y GitHub, además de correo
+- **Pedido por Jhon.** Flujo PKCE de Supabase Auth.
+- Se conserva correo y contraseña: lo usa el seed y permite evaluar sin cuenta de Google o GitHub.
+- **Riesgo:** cada proveedor exige su app OAuth y una lista de URLs de redirección.
