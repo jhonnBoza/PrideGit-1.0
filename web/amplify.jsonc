@@ -1,0 +1,9 @@
+{
+  // Despliegue en AWS Amplify. La carpeta raíz de la app en la consola es "web".
+  "name": "pridegit",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify"
+  }
+}

@@ -39,7 +39,7 @@ En Supabase, **Authentication → Sign In / Providers**, el proveedor **GitHub**
 
 - **GitHub:** [Developer settings → OAuth Apps → New](https://github.com/settings/applications/new). *Homepage URL*: `http://localhost:3000`. *Authorization callback URL*: la de Supabase. Genera un *client secret* y pega ID y secret en Supabase.
 
-En **Authentication → URL Configuration**: *Site URL* `http://localhost:3000` y *Redirect URL* `http://localhost:3000/**` (al desplegar, agrega también la URL de Vercel).
+En **Authentication → URL Configuration**: *Site URL* `http://localhost:3000` y *Redirect URL* `http://localhost:3000/**` (al desplegar, agrega también la URL pública).
 
 Para repos privados se pide el permiso `repo` de GitHub, que también permite escribir: es el único de OAuth que alcanza repos privados. La app solo lee, y no guarda ese permiso en la base de datos. Si alguien entró con correo y quiere vincular GitHub, activa **Allow manual linking** en Supabase.
 

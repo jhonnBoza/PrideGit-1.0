@@ -160,3 +160,10 @@ Contra "Arreglar el login", 384 dimensiones (muestra mínima, no es la evaluaci�
 - **Costo:** la IA lee más pares (38 de 48 en vez de 31); el máximo sigue siendo 4 por tarea.
 - **Riesgo:** los pares son pocos, inventados y etiquetados por la IA; falta que Jhon los revise.
 - **Hallazgo:** la evaluación salía bien y la app seguía sin avisar. Un punto final bajaba el parecido de una frase corta de 0.70 a 0.48. Ahora se quita al guardar y al buscar (`textToEmbed`). Los vectores guardados antes no se recalcularon.
+
+### D31. Despliegue en AWS Amplify en vez de Vercel (pedido de Jhon)
+- **Motivo:** mostrar un despliegue real en AWS. Amplify admite Next.js 16 con respuestas de servidor, publica con cada push a `main` y su plan Basic cuesta 0 USD.
+- **Qué no se mueve:** la base, el ingreso y el chat en vivo siguen en Supabase. Pasarlos a AWS obligaría a rehacer RLS y Realtime sin ganar funciones.
+- **Configuración:** `web/amplify.jsonc`; la carpeta raíz en la consola es `web`.
+- **Probado:** el paquete de Amplify se generó desde una copia limpia del repo y su servidor respondió en local, incluida la IA. Falta probarlo ya publicado.
+- **Riesgo:** el plan Basic se pausa al agotar su cupo mensual y cada consulta tiene un máximo de 60 segundos.
