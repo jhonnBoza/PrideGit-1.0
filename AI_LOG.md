@@ -17,3 +17,15 @@
 **Corregido a mano por Jhon:** nada todavía.
 
 **No probado todavía:** registro e inicio de sesión contra un proyecto real de Supabase.
+
+## 2026-12-28: flujo P0 (Claude Code)
+
+**Qué se pidió:** "comencemos a crear todo".
+
+**Qué generó la IA:** Edge Function de embeddings, juez de duplicados, lógica de detección, rutas API, pantallas "Hoy" y "Alertas", script de datos de ejemplo y documentación. Eligió Claude Haiku 5.5 como juez.
+
+**Comprobado:** 9 pruebas (RLS y lógica de detección con un juez simulado), build y lint.
+
+**No probado:** embeddings, Claude, Realtime, las pantallas con datos y el seed (aún no hay proyecto Supabase configurado).
+
+**Corregido a mano por Jhon:** nada todavía.

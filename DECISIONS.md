@@ -41,6 +41,29 @@ Formato: opciones, elección, motivo y riesgo.
 ### D8. `.env.example` dentro de `web/`
 - Next.js lee las variables desde su propia carpeta.
 
+## 2026-12-28
+
+### D9. Recorte de alcance por el plazo
+- **Elección:** solo P0. Resumen, chat, notas de reunión y móvil (P1) quedan fuera por ahora.
+- **Motivo:** es el día límite estimado y vale más un flujo completo, probado y explicado.
+
+### D10. Juez: Claude Haiku 5.5
+- **Motivo:** es la opción más barata y la tarea es una clasificación corta. Configurable con `LLM_MODEL`; salida validada con Zod, un reintento.
+- **Riesgo:** calidad sin medir todavía.
+
+### D11. Embeddings en una Edge Function `embed`
+- `gte-small` corre dentro de Supabase; la API la llama con el JWT del usuario.
+
+### D12. No alertar sobre trabajos propios
+- El problema es la duplicidad entre personas; además ahorra llamadas al LLM.
+
+### D13. Si la IA falla, el trabajo se guarda igual
+- La respuesta lleva `checked: false` y la pantalla lo dice. Riesgo: no hay reintento posterior.
+
+### D14. Seed como script, no como `POST /api/seed`
+- **Motivo:** se necesitan varias personas; el script usa registro y API reales, sin `service_role` ni alertas inventadas.
+
+### D15. Sin etiquetas en los trabajos
+- Eran opcionales en el plan y no estaban en el modelo de datos.
 ## Pendiente
-- Proveedor y modelo del LLM juez.
 - Umbral de similitud (se calibra con la evaluación; no se asume 0.75).
