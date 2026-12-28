@@ -2,7 +2,7 @@
 
 Detecta cuando dos personas del equipo hacen algo parecido y explica por qué.
 
-**Estado:** autenticación, tablero "Hoy", detección de duplicados y alertas implementados. **La carga de datos probó la API completa con Supabase y Gemini reales.** No incluye resumen, chat, notas de reunión ni app móvil.
+**Estado:** autenticación, tablero "Hoy", detección de duplicados y alertas implementados. **La carga de datos probó la API completa con Supabase y Gemini reales.** También analiza commits de GitHub y tiene una app móvil ([mobile/](mobile/README.md)). No incluye resumen, chat ni notas de reunión.
 
 ## Ejecutar
 
@@ -28,12 +28,11 @@ npm run seed
 
 Abre http://localhost:3000 y entra con `ana@example.org` y tu `SEED_PASSWORD`.
 
-## Ingreso con Google y GitHub
+## Ingreso con GitHub
 
-En Supabase, **Authentication → Sign In / Providers**, cada proveedor muestra su *Callback URL*; cópiala.
+En Supabase, **Authentication → Sign In / Providers**, el proveedor **GitHub** muestra su *Callback URL*; cópiala.
 
 - **GitHub:** [Developer settings → OAuth Apps → New](https://github.com/settings/applications/new). *Homepage URL*: `http://localhost:3000`. *Authorization callback URL*: la de Supabase. Genera un *client secret* y pega ID y secret en Supabase.
-- **Google:** [Google Cloud → Credentials](https://console.cloud.google.com/apis/credentials) → *OAuth client ID* → *Web application*. En *Authorized redirect URIs* pega la de Supabase. Mientras la app esté en modo *Testing*, solo entran los correos agregados como usuarios de prueba.
 
 En **Authentication → URL Configuration**: *Site URL* `http://localhost:3000` y *Redirect URL* `http://localhost:3000/**` (al desplegar, agrega también la URL de Vercel).
 

@@ -11,7 +11,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
-  // Al volver de Google o GitHub la sesión llega en la URL; supabase-js la procesa.
+  // Al volver de GitHub la sesión llega en la URL; supabase-js la procesa.
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     const failure = new URLSearchParams(window.location.search).get("error_description");
@@ -23,13 +23,13 @@ export default function LoginPage() {
       });
   }, [router]);
 
-  async function signInWith(provider: "google" | "github") {
+  async function signInWithGithub() {
     if (!isSupabaseConfigured) {
       setMessage("Falta configurar Supabase en web/.env.local.");
       return;
     }
     const { error } = await getSupabase().auth.signInWithOAuth({
-      provider,
+      provider: "github",
       options: { redirectTo: `${window.location.origin}/login` },
     });
     if (error) setMessage(error.message);
@@ -68,10 +68,7 @@ export default function LoginPage() {
       <p className="mt-1 text-sm opacity-70">Que tu equipo no haga dos veces lo mismo.</p>
 
       <div className="mt-8 flex flex-col gap-2">
-        <button type="button" onClick={() => signInWith("google")} className="button">
-          Continuar con Google
-        </button>
-        <button type="button" onClick={() => signInWith("github")} className="button">
+        <button type="button" onClick={() => signInWithGithub()} className="button">
           Continuar con GitHub
         </button>
       </div>

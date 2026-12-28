@@ -103,3 +103,12 @@ Prueba real del 28/12 contra "Arreglar el login" (muestra mínima, no es la eval
 - **Alternativa para después:** GitHub App con permiso de solo lectura.
 - Límite de 10 commits y 3 candidatos por commit para cuidar el nivel gratuito. Sin webhook ni sincronización automática.
 - **Riesgo:** quien registra trabajos a mano y además hace commits cuenta como dos personas.
+
+### D21. Móvil mínimo, sin librería de estado
+- **Elección:** tres pantallas (ingreso, Hoy, Alertas) con `setState` y `FutureBuilder`, en lugar de Riverpod o BLoC.
+- **Motivo:** no hay estado compartido y el plazo es de horas. El chat no existe en el backend, así que se reemplaza por Hoy.
+- **Riesgo:** si crece, habrá que introducir gestión de estado. Solo ingreso con correo; sin caché offline ni push.
+
+### D22. Se quita el ingreso con Google (reemplaza parte de D16)
+- **Elección de Jhon:** quedan GitHub y correo.
+- **Motivo:** Google pedía configurar otro proveedor, en modo de prueba no admite al evaluador y GitHub encaja con un equipo de desarrollo.
