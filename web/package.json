@@ -10,6 +10,7 @@
     "test": "vitest run",
     "seed": "node --env-file=.env.local scripts/seed.mjs",
     "seed:groups": "node --env-file=.env.local scripts/seed-groups.mjs",
+    "build:movil": "node scripts/mobile-web.mjs",
     "smoke": "node --env-file=.env.local scripts/smoke.mjs",
     "eval": "node --env-file=.env.local ../eval/run.ts"
   },

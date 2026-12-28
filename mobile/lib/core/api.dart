@@ -1,11 +1,13 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Cliente de la API de la web. Toda la lógica vive en el backend.
 class Api {
-  static const baseUrl = String.fromEnvironment('API_URL');
+  // En el navegador se sirve desde la misma web, así que usa su dirección.
+  static final baseUrl = kIsWeb ? Uri.base.origin : const String.fromEnvironment('API_URL');
 
   static Future<Map<String, dynamic>> request(
     String path, {

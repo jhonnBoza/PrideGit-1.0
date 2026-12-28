@@ -33,6 +33,9 @@ await save(await disc(cats, 128), "web/public/logo-small.png");
 await save(await disc(cats, 96), "web/app/icon.png");
 await save(await sharp(full).resize(180, 180).flatten({ background: NAVY }).png().toBuffer(), "web/app/apple-icon.png");
 await save(full, "mobile/assets/logo.png");
+for (const size of [192, 512]) {
+  await save(await sharp(full).resize(size, size).flatten({ background: NAVY }).png().toBuffer(), `mobile/web/icon-${size}.png`);
+}
 
 const res = "mobile/android/app/src/main/res";
 for (const [density, scale] of Object.entries({ mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 })) {

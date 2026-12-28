@@ -167,3 +167,12 @@ Contra "Arreglar el login", 384 dimensiones (muestra mínima, no es la evaluaci�
 - **Configuración:** `web/amplify.jsonc`; la carpeta raíz en la consola es `web`.
 - **Probado:** el paquete de Amplify se generó desde una copia limpia del repo y su servidor respondió en local, incluida la IA. Falta probarlo ya publicado.
 - **Riesgo:** el plan Basic se pausa al agotar su cupo mensual y cada consulta tiene un máximo de 60 segundos.
+
+### D32. Publicado primero en Vercel; AWS queda preparado
+- **Motivo:** la cuenta de AWS no estaba disponible y Vercel da un enlace público sin esperar. La configuración de Amplify (D31) sigue en el repo.
+- **Dirección:** https://pridegit.vercel.app. Cada push a `main` publica una versión nueva.
+
+### D33. La app móvil también se abre en el navegador (`/movil`)
+- **Motivo:** instalarla en un iPhone exige una Mac. Flutter genera la misma app para el navegador y se puede agregar a la pantalla de inicio.
+- **Cómo:** `npm run build:movil` la compila y la deja en `web/public/movil`. Se sube ya compilada porque Vercel no trae Flutter. Al estar en la misma dirección, comparte la sesión y la API con la web.
+- **Riesgo:** si cambia el código móvil hay que volver a compilarla. El paquete incluye la clave pública de Supabase, igual que la web; lo que protege los datos es RLS.
