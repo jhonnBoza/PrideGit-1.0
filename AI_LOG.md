@@ -35,3 +35,13 @@
 **Configuración en la nube (28/12):** el inicio de sesión de la CLI con código falló (404) y Jhon usó un token de acceso. La IA enlazó el proyecto (un 502 temporal), aplicó las 2 migraciones, desplegó `embed` y completó las variables públicas. Probado: `embed` devuelve 384 dimensiones y `work_items` rechaza anónimos (401). Hallazgo sobre similitud en español: ver `DECISIONS.md` D17.
 
 **Cambio de proveedor (28/12):** Jhon no tenía API key de Anthropic y eligió Gemini. La IA revisó la documentación oficial y reescribió `lib/ai/judge.ts`. Compila y pasan las pruebas; **el juez aún no se ha ejecutado contra Gemini**.
+
+**Primera prueba real del juez (28/12, Gemini 3.5 Flash-Lite)** contra "Arreglar el login". Muestra de 3 casos, no es la evaluación:
+
+| Tarea nueva | Veredicto | Tiempo |
+|---|---|---|
+| Corregir el inicio de sesión | duplicate | 17.2 s (primera llamada) |
+| Agregar recuperación de contraseña | related (sin alerta) | 2.1 s |
+| Configurar el pipeline de despliegue | unrelated (sin alerta) | 3.0 s |
+
+Los tres coinciden con lo esperado. La primera llamada fue lenta; no se investigó la causa.

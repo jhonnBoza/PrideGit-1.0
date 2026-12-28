@@ -2,7 +2,7 @@
 
 Detecta cuando dos personas del equipo hacen algo parecido y explica por qué.
 
-**Estado:** autenticación, tablero "Hoy", detección de duplicados y alertas implementados. **Todavía no probados contra Gemini reales.** No incluye resumen, chat, notas de reunión ni app móvil.
+**Estado:** autenticación, tablero "Hoy", detección de duplicados y alertas implementados. **El juez se probó contra Gemini; el flujo completo en la app todavía no.** No incluye resumen, chat, notas de reunión ni app móvil.
 
 ## Ejecutar
 
