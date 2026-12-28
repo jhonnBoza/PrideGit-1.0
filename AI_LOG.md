@@ -45,3 +45,5 @@
 | Configurar el pipeline de despliegue | unrelated (sin alerta) | 3.0 s |
 
 Los tres coinciden con lo esperado. La primera llamada fue lenta; no se investigó la causa.
+
+**Flujo completo por API (28/12, `npm run seed`):** 3 cuentas ficticias y 6 trabajos con Supabase y Gemini reales. Se creó 1 alerta, la esperada (inicio de sesión duplicado), y ninguna en los otros 5. Cada `POST /api/work-items` tardó entre 4.6 y 17.6 s. Falta revisar las pantallas con sesión iniciada.
