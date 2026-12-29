@@ -10,10 +10,25 @@ flowchart LR
   API -- "como el usuario (RLS)" --> DB[(Postgres + pgvector)]
   API -- "historial y README" --> GH[GitHub REST]
   API -- "embeddings y textos" --> LLM[Gemini]
-  DB -- Realtime --> Web
+  DB -- "Realtime: chat y alertas" --> Web
+  DB -- "Realtime: chat" --> Movil
+  Movil -- "chat, equipos y Mi día (RLS)" --> DB
 ```
 
 **Regla:** si interviene la IA o GitHub, pasa por la API. Guardar un perfil o una decisión va directo a Supabase, protegido por RLS.
+
+## Dónde corre
+
+| Pieza | Dónde |
+|---|---|
+| Web, API y móvil en el navegador (`/movil`) | Vercel; cada push a `main` publica |
+| Base, ingreso y tiempo real | Supabase |
+| IA | Gemini: `gemini-3.5-flash-lite` para textos y `gemini-embedding-2` para similitud |
+| App Android | APK que usa la API publicada |
+
+## Varios equipos
+
+Una persona puede estar en varios equipos (`team_members`) y tiene uno activo. RLS solo muestra el contenido del activo; `my_day` y `my_teams` son las únicas vistas que cruzan equipos, y solo los propios.
 
 ## La memoria del equipo
 

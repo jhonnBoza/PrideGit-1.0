@@ -65,8 +65,6 @@ Formato: opciones, elección, motivo y riesgo.
 
 ### D15. Sin etiquetas en los trabajos
 - Eran opcionales en el plan y no estaban en el modelo de datos.
-## Pendiente
-- Umbral de similitud (se calibra con la evaluación; no se asume 0.75).
 
 ## 2026-12-28: ingreso social
 
@@ -176,3 +174,19 @@ Contra "Arreglar el login", 384 dimensiones (muestra mínima, no es la evaluaci�
 - **Motivo:** instalarla en un iPhone exige una Mac. Flutter genera la misma app para el navegador y se puede agregar a la pantalla de inicio.
 - **Cómo:** `npm run build:movil` la compila y la deja en `web/public/movil`. Se sube ya compilada porque Vercel no trae Flutter. Al estar en la misma dirección, comparte la sesión y la API con la web.
 - **Riesgo:** si cambia el código móvil hay que volver a compilarla. El paquete incluye la clave pública de Supabase, igual que la web; lo que protege los datos es RLS.
+
+### D34. Chat del equipo sin lectura de la IA (pedido de Jhon)
+- **Elección:** los mensajes van directo a Supabase y llegan en vivo. La IA no los lee; un mensaje se puede convertir en tarea o decisión, y ahí sí entra a la memoria.
+- **Motivo:** privacidad y no gastar IA en cada mensaje.
+- **Riesgo:** un acuerdo que nadie guarda no aparece en las respuestas.
+
+### D35. Varios equipos por persona, uno activo (pedido de Jhon)
+- **Opciones:** mostrar todo mezclado, o un equipo activo a la vez.
+- **Elección:** un equipo activo. "Mi día" y "Mis equipos" son las únicas vistas que juntan los propios.
+- **Motivo:** no mezclar trabajo, estudios y amigos, y mantener simple la regla de seguridad.
+- **Riesgo:** el activo se guarda por persona: cambiarlo en el móvil también lo cambia en la web.
+
+### D36. La diferencia no es "detectar duplicados"
+- **Hallazgo:** al verificar el benchmark, Linear, Jira y GitHub ya sugieren duplicados. El plan inicial decía lo contrario.
+- **Elección:** presentar PrideGit por lo que cruza (tareas, commits, pull requests, issues, decisiones y notas) y por explicarlo en español sencillo.
+- **Riesgo:** un equipo que ya paga esas herramientas encuentra menos valor.

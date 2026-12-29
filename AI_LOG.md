@@ -57,3 +57,16 @@ Los tres coinciden con lo esperado. La primera llamada fue lenta; no se investig
 - **Pruebas:** 22 automáticas pasan. `npm run smoke` contra los servicios reales: 10 de 11 pasos a la primera. Falló la segunda sincronización seguida con GitHub por el límite de 60 consultas por hora sin conexión.
 - **Revisado en pantalla con sesión:** inicio, proyectos, resumen, tareas, historial, decisiones, alertas, equipo, perfil y detalle de tarea.
 - **Sin probar:** repos privados (requiere que Jhon acepte el permiso en GitHub) y vincular GitHub a una cuenta de correo.
+
+**PrideGit, varios equipos y chat (28/12):** Jhon puso el nombre y el logo, pidió un estilo parecido a GitHub, chat, perfiles y grupos separados, y aceptó "Mi día". La IA escribió las migraciones, las pantallas y las pruebas de acceso entre equipos.
+
+**App móvil (28/12):** la IA la rehízo con cinco secciones, con capturas de GitHub para iPhone enviadas por Jhon como referencia de estilo.
+
+**Evaluación (28/12):** la IA redactó los 48 pares, sus etiquetas y el script. Resultado: 24 de 26 repetidos detectados y 0 falsas alarmas con el umbral 0.60. **Límite:** Jhon todavía no revisó las etiquetas.
+- **Error encontrado al probar la app:** una tarea repetida no avisó. Eran dos causas: el umbral y un punto final que cambiaba la similitud (D30).
+
+**Publicación (28/12):** la IA preparó Vercel y Supabase; Jhon inició sesión y guardó las claves. Las 15 pruebas de punta a punta pasaron contra la web publicada. El APK se probó en un emulador.
+
+**Documentación (28/12):** la IA tomó las capturas con cuentas ficticias y redactó el benchmark, la presentación y el guion. Verificó las seis herramientas en sus páginas oficiales y corrigió un dato falso del plan (D36).
+
+**Resumen honesto:** el código lo escribió la IA. Jhon definió el problema, eligió entre alternativas, probó la app, rechazó la primera versión y pidió los cambios que le dieron forma al producto. **Corregido a mano por Jhon:** nada.

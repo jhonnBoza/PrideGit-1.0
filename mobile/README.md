@@ -1,6 +1,9 @@
 # PrideGit móvil
 
-Cliente ligero en Flutter: ingresar, ver y registrar trabajos, resolver alertas y preguntarle al equipo. No tiene lógica propia; usa la API de la web.
+Cliente ligero en Flutter: tareas, Mi día, alertas, chat del equipo, preguntas a la IA y perfiles. La lógica de IA vive en la API de la web.
+
+- **Sin instalar nada:** https://pridegit.vercel.app/movil. En iPhone, Safari → Compartir → Agregar a pantalla de inicio.
+- **Capturas:** [docs/capturas/movil](../docs/capturas/movil).
 
 ## Ejecutar
 
@@ -17,3 +20,13 @@ flutter run --dart-define-from-file=env.json
 ```
 
 `adb reverse` hace que `localhost:3000` del dispositivo apunte a tu PC. Con la app desplegada, pon esa URL en `API_URL`.
+
+## Generar el APK
+
+Con `API_URL` apuntando a la web publicada en `env.json`:
+
+```powershell
+flutter build apk --release --dart-define-from-file=env.json
+```
+
+Tras cambiar el código, `npm run build:movil` (desde `web/`) actualiza la versión del navegador.

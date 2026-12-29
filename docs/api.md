@@ -19,4 +19,17 @@ Todas requieren `Authorization: Bearer <JWT de Supabase>`. Errores: `{ "error": 
 
 En una alerta, `related` tiene la misma forma si es una tarea o algo de GitHub; en ese caso trae además `kind`, `external_url` y `external_author`.
 
-**El móvil usa:** `GET/POST /api/work-items`, `GET /api/alerts`, `PATCH /api/alerts/:id`, `POST /api/chat` y el login de Supabase.
+**El móvil usa:** `GET/POST/PATCH /api/work-items`, `GET /api/alerts`, `PATCH /api/alerts/:id`, `POST /api/chat` y el login de Supabase.
+
+## Directo a Supabase
+
+Lo que no necesita IA ni GitHub no pasa por la API (D26). Web y móvil lo consultan con la sesión del usuario y RLS limita lo que ve:
+
+| Función o tabla | Para qué |
+|---|---|
+| `messages` | Chat del equipo; llega en vivo por Realtime |
+| `my_teams()` | Resumen de todos mis equipos |
+| `switch_team(p_team)` | Cambia el equipo activo |
+| `my_day()` | Mis tareas en todos los equipos |
+| `set_my_task_status(p_item, p_status)` | Cambia el estado de una tarea mía de cualquier equipo |
+| `create_team`, `join_team`, `leave_team` | Crear, unirse con código y salir |
